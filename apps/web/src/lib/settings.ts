@@ -30,7 +30,6 @@ export interface Settings {
   horizon: boolean;
   /** Réglages de l'anticipation, eux aussi gardés d'une stratégie à l'autre (voir `PlannerOptions`). */
   horizonDiscount: number;
-  horizonSeasons: number;
   /** Actions que le joueur ne veut pas faire : le plan ne les propose jamais. */
   skip: OptionalAction[];
   weights: Balances;
@@ -46,7 +45,6 @@ export const DEFAULT_SETTINGS: Settings = {
   keepForGoldenFusions: DEFAULT_OPTIONS.keepForGoldenFusions,
   horizon: DEFAULT_OPTIONS.horizon,
   horizonDiscount: DEFAULT_OPTIONS.horizonDiscount,
-  horizonSeasons: DEFAULT_OPTIONS.horizonSeasons,
   skip: [],
   weights: { ...DEFAULT_OPTIONS.weights },
 };
@@ -90,7 +88,6 @@ export function isCustomized(s: Settings): boolean {
     s.keepForGoldenFusions !== preset.keepForGoldenFusions ||
     s.horizon !== preset.horizon ||
     s.horizonDiscount !== preset.horizonDiscount ||
-    s.horizonSeasons !== preset.horizonSeasons ||
     OPTIONAL_ACTIONS.some((a) => s.skip.includes(a) === preset.allow[a]) ||
     CURRENCIES.some((c) => s.weights[c] !== preset.weights[c])
   );
@@ -106,7 +103,6 @@ export function plannerOptions(s: Settings): PlannerOptionsInput {
     keepForGoldenFusions: s.keepForGoldenFusions,
     horizon: s.horizon,
     horizonDiscount: s.horizonDiscount,
-    horizonSeasons: s.horizonSeasons,
     allow: allowExcept(s.skip),
     weights: s.weights,
   };
@@ -136,7 +132,6 @@ export function settingsFromQuery(ruleSet: RuleSet, input: PlannerOptionsInput):
     keepForGoldenFusions: o.keepForGoldenFusions,
     horizon: o.horizon,
     horizonDiscount: o.horizonDiscount,
-    horizonSeasons: o.horizonSeasons,
     skip: OPTIONAL_ACTIONS.filter((a) => !o.allow[a]),
     weights: { ...o.weights },
   };

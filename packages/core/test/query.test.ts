@@ -30,7 +30,6 @@ describe('paramètres du planificateur', () => {
         keepForGoldenFusions: false,
         horizon: true,
         horizonDiscount: 0.75,
-        horizonSeasons: 2,
         allow: { recycle: false, invoke: false },
         weights: { balance: 0.0035, upgradeDust: 1.25 },
       });

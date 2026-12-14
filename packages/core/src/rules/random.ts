@@ -6,6 +6,7 @@ import {
   cardKey,
   type Balances,
   type FreeInvocation,
+  type GameEvent,
   type Item,
   type OwnedCard,
   type Shiny,
@@ -365,9 +366,41 @@ export function boosterOptions(ctx: Context): BoosterOption[] {
   return options;
 }
 
+/** Invocation d'un évènement : son pack (ou ses packs, en semaine chaude), son prix, ses cartes. */
+function eventOption(ctx: Context, event: GameEvent): BoosterOption {
+  const classic = (!event.packId || event.packSlug === 'classique') && !event.packIds;
+  const cost: Partial<Balances> = {};
+  if (event.balanceCost > 0) cost.balance = event.balanceCost;
+  if (event.loreDustCost > 0) cost.loreDust = event.loreDustCost;
+  const featured = new Map<number, Item[]>();
+  for (const id of event.itemIds) {
+    const item = ctx.items[id];
+    if (!item || item.isFusion || item.isStar) continue;
+    featured.set(item.rarity, [...(featured.get(item.rarity) ?? []), item]);
+  }
+  return {
+    key: `event:${event.id}`,
+    label: `Invocation « ${event.name} »`,
+    param: event.name,
+    cost,
+    cards: event.invokeCount,
+    spec: BOOSTERS.basic,
+    packId: classic ? null : event.packId,
+    // Semaine chaude : l'évènement liste plusieurs packs passés, tirés ensemble.
+    ...(event.packIds ? { packIds: event.packIds } : {}),
+    chroma: classic && !event.packIds,
+    eventId: event.id,
+    oneTime: event.oneTime,
+    ...(featured.size > 0 ? { featured } : {}),
+  };
+}
+
 function listBoosterOptions(ctx: Context): BoosterOption[] {
-  // Période à venir simulée (option `horizon`) : les invocations sont déjà proposées aujourd'hui.
-  if (!ctx.features.has(FEATURE.invoke) || ctx.futureWindow) return [];
+  if (!ctx.features.has(FEATURE.invoke)) return [];
+  // Période à venir simulée (option `horizon`) : les invocations de base sont déjà proposées
+  // aujourd'hui, seule la semaine chaude simulée est à faire.
+  if (ctx.futureWindow)
+    return ctx.futureWindow.hotWeek ? [eventOption(ctx, ctx.futureWindow.hotWeek)] : [];
   const options: BoosterOption[] = Object.values(BOOSTERS).map((spec) => ({
     key: spec.kind,
     label: spec.label,
@@ -383,31 +416,7 @@ function listBoosterOptions(ctx: Context): BoosterOption[] {
   for (const event of ctx.catalog.events) {
     if (!event.active) continue;
     if (event.begin.slice(0, 10) > today || event.end.slice(0, 10) < today) continue;
-    const classic = (!event.packId || event.packSlug === 'classique') && !event.packIds;
-    const cost: Partial<Balances> = {};
-    if (event.balanceCost > 0) cost.balance = event.balanceCost;
-    if (event.loreDustCost > 0) cost.loreDust = event.loreDustCost;
-    const featured = new Map<number, Item[]>();
-    for (const id of event.itemIds) {
-      const item = ctx.items[id];
-      if (!item || item.isFusion || item.isStar) continue;
-      featured.set(item.rarity, [...(featured.get(item.rarity) ?? []), item]);
-    }
-    options.push({
-      key: `event:${event.id}`,
-      label: `Invocation « ${event.name} »`,
-      param: event.name,
-      cost,
-      cards: event.invokeCount,
-      spec: BOOSTERS.basic,
-      packId: classic ? null : event.packId,
-      // Semaine chaude : l'évènement liste plusieurs packs passés, tirés ensemble.
-      ...(event.packIds ? { packIds: event.packIds } : {}),
-      chroma: classic && !event.packIds,
-      eventId: event.id,
-      oneTime: event.oneTime,
-      ...(featured.size > 0 ? { featured } : {}),
-    });
+    options.push(eventOption(ctx, event));
   }
   for (const free of freeInvocations(ctx)) options.push(freeOption(free));
   return options;

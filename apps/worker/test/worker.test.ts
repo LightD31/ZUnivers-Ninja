@@ -52,9 +52,8 @@ describe('configuration', () => {
     expect(loadConfig({}).planner.strategy).toBeUndefined();
     expect(loadConfig({}).planner.horizon).toBeUndefined();
     expect(loadConfig({ HORIZON: 'true' }).planner.horizon).toBe(true);
-    expect(loadConfig({ HORIZON_DISCOUNT: '0.8', HORIZON_SEASONS: '2' }).planner).toMatchObject({
+    expect(loadConfig({ HORIZON_DISCOUNT: '0.8' }).planner).toMatchObject({
       horizonDiscount: 0.8,
-      horizonSeasons: 2,
     });
   });
 
@@ -401,7 +400,6 @@ describe('API HTTP', () => {
         keepForGoldenFusions: '0',
         horizon: '1',
         horizonDiscount: '1.5',
-        horizonSeasons: '2',
         wLoreDust: '0.02',
       }),
     ).toEqual({
@@ -411,7 +409,6 @@ describe('API HTTP', () => {
       keepForGoldenFusions: false,
       horizon: true,
       horizonDiscount: 1,
-      horizonSeasons: 2,
       weights: { loreDust: 0.02 },
     });
     expect(
