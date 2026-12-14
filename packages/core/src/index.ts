@@ -9,7 +9,6 @@ export { gameClock, gameDateTime, ascensionCredits } from './rules/time';
 export {
   addDays,
   forecastSeasons,
-  isHotWeek,
   likelyGroup,
   lootUntil,
   nextTower,

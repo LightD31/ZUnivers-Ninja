@@ -5,9 +5,10 @@ import {
   buildContext,
   createPlan,
   invocationEV,
-  isHotWeek,
   nodeSteps,
+  normalizeEvent,
   normalizePlayer,
+  EventSchema,
   premiumAvailable,
   resolveOptions,
   search,
@@ -503,66 +504,79 @@ describe('semaines chaudes', () => {
         isClassic: false,
       }),
     );
-  const zlan = Array.from({ length: 10 }, (_, i) =>
-    makeItem(1500 + i, {
-      packId: 'pack-zlan-2025',
-      packName: 'ZLAN',
-      packSlug: 'zlan-2025',
-      packYear: 2025,
-      isClassic: false,
-    }),
+  const hotWeek: GameEvent = {
+    id: 'hot-zevent',
+    name: 'zevent',
+    packId: 'pack-zevent-2025',
+    packSlug: 'zevent-2025',
+    packName: 'ZEvent',
+    packIds: ['pack-zevent-2025', 'pack-zevent-2024'],
+    balanceCost: 2500,
+    loreDustCost: 0,
+    oneTime: false,
+    active: true,
+    invokeCount: 10,
+    begin: '2026-12-15T00:00:00',
+    end: '2026-12-21T23:59:59',
+    itemIds: [],
+  };
+  const catalog = makeCatalog(
+    [...classic, ...zevent(2025, 2000), ...zevent(2024, 2100), ...zevent(2026, 2200)],
+    { events: [hotWeek] },
   );
-  const catalog = makeCatalog([
-    ...classic,
-    ...zevent(2025, 2000),
-    ...zevent(2024, 2100),
-    ...zevent(2026, 2200),
-    ...zlan,
-  ]);
-  const hot = (iso: string) =>
-    boosterOptions(buildContext(catalog, makePlayer(), new Date(iso), resolveOptions({}))).find(
-      (o) => o.key === 'hot:zevent',
-    );
+  const at = (iso: string) =>
+    buildContext(catalog, makePlayer(), new Date(iso), resolveOptions({}));
 
-  it('court du 15 au 21 du mois, à minuit heure française', () => {
-    expect(isHotWeek('2026-12-14')).toBe(false);
-    expect(isHotWeek('2026-12-15')).toBe(true);
-    expect(isHotWeek('2026-12-21')).toBe(true);
-    expect(isHotWeek('2026-12-22')).toBe(false);
-    expect(hot('2026-12-14T22:59:00Z')).toBeUndefined();
-    expect(hot('2026-12-14T23:00:00Z')).toBeDefined();
-    expect(hot('2026-12-21T22:59:00Z')).toBeDefined();
-    expect(hot('2026-12-21T23:00:00Z')).toBeUndefined();
-  });
-
-  it('invoque les packs ZEvent passés pour 2 500, sans l’année en cours', () => {
-    const option = hot('2026-12-15T12:00:00Z')!;
+  it('propose /im zevent pour 2 500 pendant la semaine, et pas avant ni après', () => {
+    const find = (iso: string) => boosterOptions(at(iso)).find((o) => o.key === 'event:hot-zevent');
+    expect(find('2026-12-14T22:59:00Z')).toBeUndefined();
+    const option = find('2026-12-14T23:00:00Z')!;
     expect(option.param).toBe('zevent');
     expect(option.cost).toEqual({ balance: 2500 });
     expect(option.cards).toBe(10);
-    expect([...option.packIds!].sort()).toEqual(['pack-zevent-2024', 'pack-zevent-2025']);
-    // Un autre pack passé n'est pas annoncé : pas de commande refusée.
-    expect(
-      boosterOptions(
-        buildContext(catalog, makePlayer(), new Date('2026-12-15T12:00:00Z'), resolveOptions({})),
-      ).some((o) => o.key === 'hot:zlan'),
-    ).toBe(false);
+    expect(option.packIds).toEqual(['pack-zevent-2025', 'pack-zevent-2024']);
+    expect(option.chroma).toBe(false);
+    expect(find('2026-12-21T22:59:00Z')).toBeDefined();
+    expect(find('2026-12-21T23:00:00Z')).toBeUndefined();
   });
 
-  it('tire uniquement dans ces packs et se joue en commande /im zevent', () => {
-    const ctx = buildContext(
+  it('tire uniquement dans les packs de l’évènement et se paie 2 500', () => {
+    const ctx = at('2026-12-15T12:00:00Z');
+    const option = boosterOptions(ctx).find((o) => o.key === 'event:hot-zevent')!;
+    const { expectedNew } = invocationEV(ctx, initialState(ctx), option);
+    const expected = Object.values(expectedNew).reduce((a, b) => a + b, 0);
+    // 20 cartes à découvrir dans les deux packs (le pack 2026 n'en fait pas partie).
+    expect(expected).toBeGreaterThan(0);
+    expect(expected).toBeLessThanOrEqual(10);
+    const player = makePlayer({
+      balances: { balance: 5000, loreDust: 0, loreFragment: 0, upgradeDust: 0 },
+    });
+    const rich = buildContext(
       catalog,
-      makePlayer({ balances: { balance: 5000, loreDust: 0, loreFragment: 0, upgradeDust: 0 } }),
+      player,
       new Date('2026-12-15T12:00:00Z'),
       resolveOptions({}),
     );
-    const option = boosterOptions(ctx).find((o) => o.key === 'hot:zevent')!;
-    const { expectedNew } = invocationEV(ctx, initialState(ctx), option);
-    const expected = Object.values(expectedNew).reduce((a, b) => a + b, 0);
-    // 20 cartes ZEvent invocables à découvrir : jusqu'à 10 nouvelles, aucune hors des deux packs.
-    expect(expected).toBeGreaterThan(0);
-    expect(expected).toBeLessThanOrEqual(10);
-    const applied = applyAction(ctx, initialState(ctx), { kind: 'invoke', booster: 'hot:zevent' });
+    const applied = applyAction(rich, initialState(rich), {
+      kind: 'invoke',
+      booster: 'event:hot-zevent',
+    });
     expect(applied?.state.balances.balance).toBe(2500);
+  });
+
+  it('lit la liste de packs de l’API, et le pack seul des anciens évènements', () => {
+    const pack = (n: string) => ({ id: n, name: 'ZEvent', slug: n });
+    const raw = (extra: object) =>
+      EventSchema.parse({
+        id: 'e',
+        name: 'zevent',
+        beginDate: '2026-12-15T00:00:00',
+        endDate: '2026-12-21T23:59:59',
+        ...extra,
+      });
+    expect(normalizeEvent(raw({ packs: [pack('a'), pack('b')] })).packIds).toEqual(['a', 'b']);
+    expect(normalizeEvent(raw({ packs: [pack('a')] }))).toMatchObject({ packId: 'a' });
+    expect(normalizeEvent(raw({ pack: pack('c') }))).toMatchObject({ packId: 'c' });
+    expect(normalizeEvent(raw({})).packId).toBeNull();
   });
 });

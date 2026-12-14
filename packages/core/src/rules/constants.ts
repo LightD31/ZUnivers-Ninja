@@ -111,18 +111,6 @@ export const BOOSTERS: Record<BoosterKind, BoosterSpec> = {
 export const CARDS_PER_INVOCATION = 10;
 
 /**
- * Semaines chaudes (source : annonce ZUnivers) : le 15 de chaque mois, pendant une semaine, `/im`
- * tire dans les packs passés d'un évènement pour 2 500 ZUMonnaie (`/im zevent` : les cartes de
- * tous les packs ZEvent, sauf celui de l'année en cours). Seul ZEvent est annoncé pour l'instant :
- * mieux vaut ne rien conseiller qu'une commande refusée.
- */
-export const HOT_WEEK_FIRST_DAY = 15;
-export const HOT_WEEK_DAYS = 7;
-export const HOT_WEEK_COST = 2500;
-/** Noms de pack (en minuscules, comme le paramètre de `/im`) ouverts par les semaines chaudes. */
-export const HOT_WEEK_PACKS: readonly string[] = ['zevent'];
-
-/**
  * Bienveillance : après 209 cartes invoquées sans 4 ★, la 210ᵉ est une 4 ★, puis le compteur
  * repart à 210. Commune à tous les packs, classique ou d'évènement (source : annonce ZUnivers).
  */

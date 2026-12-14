@@ -18,8 +18,6 @@ import {
   CONSTELLATION_POINTS_FACTOR,
   CONSTELLATION_UPGRADE_DUST,
   FEATURE,
-  HOT_WEEK_COST,
-  HOT_WEEK_PACKS,
   PITY_CARDS,
   PREMIUM_BOOSTER,
   REPUTATION_ATTEMPT,
@@ -28,7 +26,7 @@ import {
   REPUTATION_TOP_FLOOR,
   type BoosterSpec,
 } from './constants';
-import { isHotWeek, premiumAvailable } from './calendar';
+import { premiumAvailable } from './calendar';
 import { gameClock } from './time';
 
 /**
@@ -385,7 +383,7 @@ function listBoosterOptions(ctx: Context): BoosterOption[] {
   for (const event of ctx.catalog.events) {
     if (!event.active) continue;
     if (event.begin.slice(0, 10) > today || event.end.slice(0, 10) < today) continue;
-    const classic = !event.packId || event.packSlug === 'classique';
+    const classic = (!event.packId || event.packSlug === 'classique') && !event.packIds;
     const cost: Partial<Balances> = {};
     if (event.balanceCost > 0) cost.balance = event.balanceCost;
     if (event.loreDustCost > 0) cost.loreDust = event.loreDustCost;
@@ -403,42 +401,16 @@ function listBoosterOptions(ctx: Context): BoosterOption[] {
       cards: event.invokeCount,
       spec: BOOSTERS.basic,
       packId: classic ? null : event.packId,
-      chroma: classic,
+      // Semaine chaude : l'évènement liste plusieurs packs passés, tirés ensemble.
+      ...(event.packIds ? { packIds: event.packIds } : {}),
+      chroma: classic && !event.packIds,
       eventId: event.id,
       oneTime: event.oneTime,
       ...(featured.size > 0 ? { featured } : {}),
     });
   }
-  if (isHotWeek(today)) options.push(...hotWeekOptions(ctx, Number(today.slice(0, 4))));
   for (const free of freeInvocations(ctx)) options.push(freeOption(free));
   return options;
-}
-
-/**
- * Invocations de la semaine chaude : pour chaque évènement ouvert, 10 cartes de ses packs passés,
- * l'année en cours exclue. Taux de rareté basiques, comme `/im premium`, et pas de chroma.
- */
-function hotWeekOptions(ctx: Context, year: number): BoosterOption[] {
-  const groups = new Map<string, { name: string; packIds: Set<string> }>();
-  for (const item of ctx.itemList) {
-    const param = item.packName.toLowerCase();
-    if (item.isClassic || !HOT_WEEK_PACKS.includes(param)) continue;
-    if (item.packYear === null || item.packYear >= year || !item.invocable) continue;
-    const group = groups.get(param) ?? { name: item.packName, packIds: new Set<string>() };
-    group.packIds.add(item.packId);
-    groups.set(param, group);
-  }
-  return [...groups].map(([param, { name, packIds }]) => ({
-    key: `hot:${param}`,
-    label: `Semaine chaude « ${name} »`,
-    param,
-    cost: { balance: HOT_WEEK_COST },
-    cards: CARDS_PER_INVOCATION,
-    spec: BOOSTERS.basic,
-    packId: null,
-    packIds: [...packIds],
-    chroma: false,
-  }));
 }
 
 /** Bons « …dorée » : taux de rareté basiques, toutes les cartes dorées (mesuré, voir `normalizeVouchers`). */

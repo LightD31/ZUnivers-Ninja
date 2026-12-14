@@ -4,8 +4,6 @@ import {
   ASCENSIONS_PER_DAY,
   ASCENSION_CREDIT_HOUR,
   FEATURE,
-  HOT_WEEK_DAYS,
-  HOT_WEEK_FIRST_DAY,
   SEASON_DAYS,
   SUBSCRIPTION_LOOT_BONUS,
   SUBSCRIPTION_PREMIUM_DAYS,
@@ -28,15 +26,6 @@ export function addDays(date: string, days: number): string {
 
 /** Dernier jour d'une saison : sa date de fin est le premier jour de la suivante. */
 export const seasonLastDay = (season: Pick<Season, 'end'>) => addDays(season.end, -1);
-
-/**
- * Date AAAA-MM-JJ dans une semaine chaude : du 15 du mois à minuit pendant 7 jours (15 au 21).
- * Les packs passés s'invoquent alors pour un prix fixe (voir `HOT_WEEK_COST`).
- */
-export function isHotWeek(date: string): boolean {
-  const day = Number(date.slice(8, 10));
-  return day >= HOT_WEEK_FIRST_DAY && day < HOT_WEEK_FIRST_DAY + HOT_WEEK_DAYS;
-}
 
 /**
  * Essais d'ascension encore à créditer d'ici la fin de la saison : deux à chaque midi à venir,

@@ -30,7 +30,7 @@ La v2 est une réécriture complète : TypeScript, aucune base de données, une 
   - invocations et ascensions, estimées en espérance à partir des vrais taux de drop ;
   - invocations gratuites : les bons du profil (`/im classique5dorée`, `/im pack10`…) et l'invocation
     premium des abonnés (trois par abonnement, 10 jours d'attente entre deux), faites d'office ;
-  - semaines chaudes : `/im zevent` proposée du 15 au 21 de chaque mois (2 500 ZUMonnaie) ;
+  - semaines chaudes : les invocations de packs passés annoncées par l'API (`/im zevent`) ;
   - défis de la semaine, avec leurs points de classement ;
   - mode Hardcore : aucun conseil quand aucune saison n'est en cours ;
   - succès : collections (toutes les cartes d'une rareté, d'un pack, toutes les constellations…)
@@ -441,10 +441,10 @@ Les bons d'invocation gratuite suivent les taux mesurés sur 6 500 cartes tirée
 de rareté des boosters basiques, uniquement des dorées pour les bons « …dorée », et tous les packs
 d'évènement (sans le Classique) pour `pack10` et `/im premium`.
 
-Les semaines chaudes (du 15 au 21 de chaque mois, dès minuit heure française) ouvrent les packs
-passés d'un évènement pour 2 500 ZUMonnaie : `/im zevent` tire 10 cartes dans tous les packs ZEvent
-sauf celui de l'année en cours, aux taux basiques et sans chroma. Seul ZEvent est annoncé pour
-l'instant (`HOT_WEEK_PACKS`).
+Les semaines chaudes (le 15 de chaque mois, pendant une semaine) sont lues dans l'API : c'est un
+évènement de `/public/event/current` qui liste plusieurs packs passés (`packs`) pour 2 500 ZUMonnaie,
+comme `/im zevent`. Le planificateur tire alors dans l'ensemble de ces packs, sans chroma. La
+rotation et l'exclusion de l'année en cours sont décidées par le jeu, rien n'est codé en dur.
 
 Pour les invocations, deux règles du jeu s'ajoutent :
 

@@ -70,6 +70,8 @@ export const EventSchema = z.looseObject({
   id: z.string(),
   name: z.string(),
   pack: PackSchema.nullish(),
+  /** Packs de l'évènement (l'API en liste plusieurs pour les semaines chaudes). */
+  packs: z.array(PackSchema).nullish(),
   items: z.array(ItemSchema).default([]),
   balanceCost: num.default(0),
   loreDustCost: num.default(0),
