@@ -28,6 +28,7 @@ import {
   type BoosterSpec,
 } from './constants';
 import { premiumAvailable } from './calendar';
+import { hotWeekOf } from './hotweek';
 import { gameClock } from './time';
 
 /**
@@ -344,6 +345,8 @@ export interface BoosterOption {
   chroma: boolean;
   eventId?: string;
   oneTime?: boolean;
+  /** Invocation de la semaine chaude (compte pour « Invoquer des cartes pendant une semaine chaude »). */
+  hotWeek?: boolean;
   /**
    * Invocation gratuite (bon du profil, invocation premium) : `limit` fois au plus. Elle ne coûte
    * rien et rapporte des cartes : le plan la fait d'office (voir `closure`).
@@ -391,6 +394,7 @@ function eventOption(ctx: Context, event: GameEvent): BoosterOption {
     chroma: classic && !event.packIds,
     eventId: event.id,
     oneTime: event.oneTime,
+    ...(event.packIds || hotWeekOf(event) ? { hotWeek: true } : {}),
     ...(featured.size > 0 ? { featured } : {}),
   };
 }

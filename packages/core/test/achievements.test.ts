@@ -307,6 +307,44 @@ describe('progression simulée', () => {
     expect(applied.state.achievements).toEqual([100, 1]);
     expect(applied.state.achievementPoints).toBe(230);
   });
+
+  it('compte l’invocation d’une semaine chaude, pas celle d’un évènement ordinaire', () => {
+    const items = [1001, 1002].map((n) => makeItem(n, { packId: `p${n}` }));
+    const event = (id: string, begin: string, packIds?: string[]) => ({
+      id,
+      name: id,
+      packId: 'p1001',
+      packSlug: id,
+      packName: id,
+      ...(packIds ? { packIds } : {}),
+      balanceCost: 100,
+      loreDustCost: 0,
+      oneTime: false,
+      active: true,
+      invokeCount: 5,
+      begin,
+      end: '2026-10-21',
+      itemIds: [],
+    });
+    const make = (e: ReturnType<typeof event>) =>
+      makeContext(
+        makeCatalog(items, { events: [e] }),
+        makePlayer({
+          balances: { balance: 1000, loreDust: 0, loreFragment: 0, upgradeDust: 0 },
+          achievements: [achievement('Invoquer des cartes pendant une semaine chaude', 0, 1, 10)],
+        }),
+      );
+    const invoke = (e: ReturnType<typeof event>) => {
+      const ctx = make(e);
+      expect(ctx.achievements.map((a) => a.counter)).toEqual(['hotWeek']);
+      return applyAction(ctx, initialState(ctx), { kind: 'invoke', booster: `event:${e.id}` });
+    };
+    expect(invoke(event('boat', '2026-10-05', ['p1001', 'p1002']))?.state.achievements).toEqual([
+      1,
+    ]);
+    expect(invoke(event('boat', '2026-09-15'))?.state.achievements).toEqual([1]);
+    expect(invoke(event('autre', '2026-10-03'))?.state.achievements).toEqual([0]);
+  });
 });
 
 describe('planification', () => {

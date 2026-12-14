@@ -34,7 +34,8 @@ La v2 est une réécriture complète : TypeScript, aucune base de données, une 
   - défis de la semaine, avec leurs points de classement ;
   - mode Hardcore : aucun conseil quand aucune saison n'est en cours ;
   - succès : collections (toutes les cartes d'une rareté, d'un pack, toutes les constellations…)
-    et compteurs (recyclages, fusions, défis terminés, ascension du Vortex en cours).
+    et compteurs (recyclages, fusions, défis terminés, ascension du Vortex en cours, invocation d'une
+    semaine chaude).
 - **Interface web** :
   - le plan pas à pas, avec la commande prête à copier et les visuels des cartes ;
   - l'évolution des monnaies et de la collection, les défis, les succès et l'état du Vortex ;

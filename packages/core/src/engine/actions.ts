@@ -303,6 +303,7 @@ function applyInner(ctx: Context, s0: State, action: Action): Result {
       }
       progressChallenges(ctx, s, 'invoke', 1);
       progressChallenges(ctx, s, 'invokeItems', option.cards);
+      if (option.hotWeek) progressAchievements(ctx, s, 'hotWeek', 1);
       return { state: s, touched: [], ev };
     }
 

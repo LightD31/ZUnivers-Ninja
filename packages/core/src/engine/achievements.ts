@@ -11,10 +11,11 @@ import {
 
 /**
  * Actions comptées par les succès à compteur (« Recycler 100 cartes »…). `challenge` compte les
- * défis terminés, `weekChallenges` les semaines dont tous les défis sont terminés.
+ * défis terminés, `weekChallenges` les semaines dont tous les défis sont terminés, `hotWeek` les
+ * invocations d'une semaine chaude.
  */
 export type AchievementCounter =
-  'recycle' | 'fusion' | 'ascension' | 'challenge' | 'weekChallenges';
+  'recycle' | 'fusion' | 'ascension' | 'challenge' | 'weekChallenges' | 'hotWeek';
 
 export interface GoalCard {
   itemId: string;
@@ -77,6 +78,7 @@ const RE_RECYCLE = /^recycler (une|[\d ]+) cartes? avec la commande/;
 const RE_FUSION_COUNT = /^faire (une|[\d ]+) fusions? de cartes/;
 const RE_CHALLENGES = /^completer (un|[\d ]+) defis?$/;
 const RE_WEEK_CHALLENGES = /^completer tous les defis d'une semaine$/;
+const RE_HOT_WEEK = /^invoquer des cartes pendant une semaine chaude$/;
 /**
  * Cartes d'une collection classique absentes du catalogue public (les cartes de boss, par exemple) :
  * l'API les compte, mais le planificateur ne peut ni les voir ni les obtenir.
@@ -138,6 +140,7 @@ function goalCounter(catalog: Catalog, description: string): AchievementCounter 
   if (RE_FUSION_COUNT.test(description)) return 'fusion';
   if (RE_CHALLENGES.test(description)) return 'challenge';
   if (RE_WEEK_CHALLENGES.test(description)) return 'weekChallenges';
+  if (RE_HOT_WEEK.test(description)) return 'hotWeek';
   // « Participer à l'Ascension du ZEvent 2026 » : une ascension de la saison en cours suffit.
   const season = catalog.season;
   if (season && description === normalize(`participer a l'${season.towerName}`)) return 'ascension';
