@@ -243,6 +243,42 @@ describe('passage planifié', () => {
   });
 });
 
+describe('semaines chaudes notées', () => {
+  const hot = (begin: string, packName: string, active = true) => ({
+    id: `hot-${begin}`,
+    name: packName.toLowerCase(),
+    packId: `pack-${packName}`,
+    packSlug: packName.toLowerCase(),
+    packName,
+    balanceCost: 2500,
+    loreDustCost: 0,
+    oneTime: false,
+    active,
+    invokeCount: 10,
+    begin: `${begin}T00:00:00`,
+    end: `${begin.slice(0, 8)}21T23:59:59`,
+    itemIds: [],
+  });
+
+  it('note chaque semaine chaude une fois, et la garde après un redémarrage', () => {
+    const file = join(tmp(), 'state.json');
+    const store = new StateStore(file);
+    expect(store.hotWeeks('NORMAL')).toEqual([]);
+    // L'invocation de la semaine (un mardi, dans le Classique) n'en est pas une.
+    const weekly = { ...hot('2027-01-12', 'Classique'), packSlug: 'classique' };
+    expect(store.recordHotWeeks('NORMAL', [weekly])).toBe(false);
+    expect(store.recordHotWeeks('NORMAL', [weekly, hot('2027-01-15', 'RPZ')])).toBe(true);
+    // Déjà notée : rien à enregistrer.
+    expect(store.recordHotWeeks('NORMAL', [hot('2027-01-15', 'RPZ')])).toBe(false);
+    expect(store.recordHotWeeks('NORMAL', [hot('2027-02-15', 'ZLAN', false)])).toBe(false);
+    expect(store.recordHotWeeks('NORMAL', [hot('2027-02-15', 'ZLAN')])).toBe(true);
+    // Chaque mode de jeu a sa rotation.
+    expect(store.hotWeeks('HARDCORE')).toEqual([]);
+    store.save();
+    expect(new StateStore(file).hotWeeks('NORMAL').map((l) => l.packName)).toEqual(['RPZ', 'ZLAN']);
+  });
+});
+
 describe('API HTTP', () => {
   const options = {
     ruleSet: 'NORMAL' as const,

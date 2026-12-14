@@ -124,7 +124,9 @@ d'opportunité des monnaies), depuis l'état de départ du plan. Seules ses nouv
 - **Semaines chaudes** : le 15 de chaque mois, un pack passé pour 2 500 ZUMonnaie. L'API ne
   l'annonce qu'au début de la semaine : chaque pack de la rotation (un par mois) est simulé une fois,
   avec les ZUMonnaie du joueur, à un mois inconnu. Son poids est la moyenne du rabais sur ces mois.
-  Les packs tirés sont ceux du groupe, l'année de la semaine exclue.
+  Les packs tirés sont ceux du groupe, l'année de la semaine exclue. Les semaines déjà vues
+  (notées par le serveur, plus novembre et décembre 2026) fixent la place de leur pack : il revient
+  une rotation plus tard, donc son poids n'est plus dilué sur les autres mois (`knownHotWeeks`).
 - **Essais d'ascension à venir** : chaque essai vaut ce que rapporte une ascension à l'étage où le
   joueur en sera, avec les mêmes termes que le candidat d'ascension de la recherche.
 

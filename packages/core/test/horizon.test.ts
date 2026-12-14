@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildContext,
   createPlan,
   curveValue,
   reserveLabel,
@@ -103,6 +104,26 @@ describe('semaines chaudes', () => {
     expect(empty.length).toBeGreaterThan(0);
     // Le revenu certain d'ici la première semaine couvre déjà des dépenses à venir.
     expect(horizon({ ...rich, balance: 0 }).curves.balance?.offset).toBeGreaterThan(0);
+  });
+
+  it('déduit la rotation des semaines chaudes déjà vues', () => {
+    // 15/12/2026 : BOAT est en cours (décembre) et ZEvent était en novembre. Avec trois packs, ZEvent
+    // revient dans deux mois, BOAT dans trois, et ZLAN, jamais vu, prend le mois restant.
+    const ctx = withHorizon(
+      buildContext(
+        makeCatalog(items, { season: null }),
+        makePlayer({ balances: rich }),
+        new Date('2026-12-15T12:00:00Z'),
+        resolveOptions({ horizon: true }),
+      ),
+    );
+    const begin = (label: string) => ctx.horizon!.sources.find((s) => s.label === label)?.begin;
+    expect(begin('ZLAN')).toBe('2027-01-15');
+    expect(begin('ZEvent')).toBe('2027-02-15');
+    expect(begin('BOAT')).toBe('2027-03-15');
+    // Un pack dont la place est connue pèse plus qu'un pack à un mois inconnu : sa dépense n'est
+    // pas diluée sur les autres mois.
+    expect(ctx.horizon!.sources.filter((s) => s.kind === 'hotweek')).toHaveLength(3);
   });
 
   it('ne simule rien sans invocation', () => {

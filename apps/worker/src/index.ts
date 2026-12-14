@@ -21,8 +21,18 @@ async function main() {
   const metrics: Metrics | null = config.metricsEnabled
     ? new Metrics({ version: VERSION, players, pool: () => service.poolStats })
     : null;
-  const service: PlanService = new PlanService({ ...config, metrics });
   const store = new StateStore(config.stateFile);
+  const service: PlanService = new PlanService({
+    ...config,
+    metrics,
+    hotWeeks: {
+      list: (ruleSet) => store.hotWeeks(ruleSet),
+      record: (ruleSet, events) => {
+        // Un passage à blanc (DRY_RUN) n'écrit rien.
+        if (store.recordHotWeeks(ruleSet, events) && !config.dryRun) store.save();
+      },
+    },
+  });
   const notifiers: Notifier[] = [];
   if (config.discordWebhook)
     notifiers.push(

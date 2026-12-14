@@ -481,7 +481,11 @@ seulement leur poids fixe, mais aussi ce qu'elles rapporteront plus tard :
 - **ZUMonnaie** : les semaines chaudes (le 15 de chaque mois, un pack passé pour 2 500 ZUMonnaie).
   L'API n'annonce le pack qu'une fois la semaine commencée : le plan envisage donc chaque pack de la
   rotation (un par mois, autant de mois que de packs), à un mois inconnu, et garde de la ZUMonnaie
-  si l'une de ces semaines rapporte plus que les invocations d'aujourd'hui.
+  si l'une de ces semaines rapporte plus que les invocations d'aujourd'hui. Le serveur note chaque
+  semaine chaude qu'il voit passer dans son fichier d'état (`STATE_FILE`), par mode de jeu, et un
+  pack revient exactement une rotation après sa dernière semaine : plus l'historique est long, plus
+  l'ordre est connu, et moins il reste de mois inconnus. Novembre 2026 (ZEvent) et décembre 2026
+  (BOAT) sont déjà connus. Sans serveur (l'interface seule), seule l'évènement en cours est vu.
 
 Les autres évènements (l'invocation de la semaine, par exemple) ne sont pas anticipés : l'API ne les
 annonce pas avant leur début. L'étendue est toujours une rotation complète, sans réglage. Chaque période est simulée avec ton solde

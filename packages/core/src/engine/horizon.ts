@@ -17,6 +17,7 @@ import {
   HOT_WEEK_FIRST_DAY,
   SEASON_DAYS,
 } from '../rules/constants';
+import { knownHotWeeks } from '../rules/hotweek';
 import { ascensionEV } from '../rules/random';
 import { daysBetween, gameClock } from '../rules/time';
 import {
@@ -405,10 +406,11 @@ function nextHotWeek(today: string): string {
 
 /**
  * Semaines chaudes à venir sur une rotation complète : autant de mois que de packs, un pack par
- * mois dans un ordre que l'API ne donne pas. Chaque pack revient donc une fois, à un mois inconnu :
- * son poids est la moyenne du rabais sur ces mois. Le pack de la semaine en cours, déjà proposé
- * aujourd'hui, ne revient qu'à la fin. Les cartes tirées sont celles des packs passés du groupe,
- * l'année de la semaine exclue (un pack sans année, comme BOAT, est toujours passé).
+ * mois, et chaque pack revient exactement une rotation après sa dernière semaine. Les semaines déjà
+ * vues (`knownHotWeeks` : celles que le serveur a notées et l'évènement en cours) fixent donc la
+ * place des packs déjà passés. Les autres se partagent les mois restants, dans un ordre inconnu :
+ * leur poids est la moyenne du rabais sur ces mois. Les cartes tirées sont celles des packs passés
+ * du groupe, l'année de la semaine exclue (un pack sans année, comme BOAT, est toujours passé).
  */
 function hotWeeks(ctx: Context) {
   const groups = new Map<string, { name: string; packs: Map<string, number | null> }>();
@@ -421,29 +423,45 @@ function hotWeeks(ctx: Context) {
   const rotation = groups.size;
   if (rotation === 0) return [];
   const today = gameClock(ctx.now).date;
-  // Packs d'une semaine chaude en cours : leur prochain retour est le dernier de la rotation.
-  const current = new Set<string>();
-  for (const e of ctx.catalog.events) {
-    if (!e.active || e.begin.slice(0, 10) > today || e.end.slice(0, 10) < today) continue;
-    for (const id of e.packIds ?? (e.packId ? [e.packId] : []))
-      for (const [name, g] of groups) if (g.packs.has(id)) current.add(name);
-  }
   const first = nextHotWeek(today);
   const monthStart = (m: number) => {
     const d = new Date(`${first}T00:00:00Z`);
     d.setUTCMonth(d.getUTCMonth() + m);
     return d.toISOString().slice(0, 10);
   };
-  const discount = (m: number) =>
-    ctx.options.horizonDiscount ** ((daysBetween(today, monthStart(m)) + 3) / SEASON_DAYS);
-  const months = Array.from({ length: rotation }, (_, m) => m);
+  // Mois d'une date, 1 pour la prochaine semaine chaude, 0 pour le mois en cours.
+  const monthIndex = (date: string) =>
+    Number(date.slice(0, 4)) * 12 +
+    Number(date.slice(5, 7)) -
+    (Number(first.slice(0, 4)) * 12 + Number(first.slice(5, 7))) +
+    1;
+  const discount = (slot: number) =>
+    ctx.options.horizonDiscount ** ((daysBetween(today, monthStart(slot - 1)) + 3) / SEASON_DAYS);
+
+  // Mois de retour (1 = la prochaine semaine chaude, `rotation` = la dernière de la rotation) des
+  // packs déjà vus : une rotation après leur dernière semaine.
+  const names = new Map([...groups.keys()].map((name) => [name.toLowerCase(), name]));
+  const lastSeen = new Map<string, number>();
+  for (const log of knownHotWeeks(ctx.catalog)) {
+    const name = names.get(log.packName.toLowerCase());
+    const index = monthIndex(log.begin);
+    if (name && index <= 0 && index > (lastSeen.get(name) ?? -Infinity)) lastSeen.set(name, index);
+  }
+  const slotOf = new Map<string, number>();
+  for (const [name, index] of lastSeen)
+    slotOf.set(name, ((((index - 1) % rotation) + rotation) % rotation) + 1);
+  const taken = new Set(slotOf.values());
+  const all = Array.from({ length: rotation }, (_, i) => i + 1);
+  const free = all.filter((slot) => !taken.has(slot));
+
   const result = [];
   for (const [name, group] of groups) {
-    const slots = current.has(name) ? [rotation - 1] : months;
-    const weight =
-      slots.reduce((sum, m) => sum + discount(m), 0) / (current.has(name) ? 1 : rotation);
-    // Semaine attendue : au milieu de la rotation, pour l'année qui exclut les packs en cours.
-    const begin = monthStart(current.has(name) ? rotation - 1 : Math.floor(rotation / 2));
+    const known = slotOf.get(name);
+    const slots = known !== undefined ? [known] : free.length > 0 ? free : all;
+    const weight = slots.reduce((sum, slot) => sum + discount(slot), 0) / slots.length;
+    // Semaine attendue : son mois, ou le milieu des mois possibles, pour l'année qui exclut les packs en cours.
+    const expected = Math.round(slots.reduce((sum, slot) => sum + slot, 0) / slots.length);
+    const begin = monthStart(expected - 1);
     const year = Number(begin.slice(0, 4));
     const packIds = [...group.packs].filter(([, y]) => y === null || y < year).map(([id]) => id);
     if (packIds.length === 0) continue;
