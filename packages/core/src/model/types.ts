@@ -80,6 +80,8 @@ export interface GameEvent {
   packId: string | null;
   packSlug: string | null;
   packName: string | null;
+  /** Tous les packs de l'évènement, quand il en a plusieurs (semaine chaude). */
+  packIds?: string[];
   balanceCost: number;
   loreDustCost: number;
   oneTime: boolean;

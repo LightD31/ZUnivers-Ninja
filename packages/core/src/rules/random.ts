@@ -62,8 +62,12 @@ const duplicateWeights = (ctx: Context, invocation: boolean) =>
   (invocation && ctx.duplicateWeights) || ctx.options.weights;
 
 /** Clé de la réserve d'une invocation : son pack (`!` : tous les packs sauf lui). */
-const invocationPoolKey = (option: Pick<BoosterOption, 'packId' | 'inverse'>) =>
-  `${option.packId ?? 'classic'}${option.inverse ? '!' : ''}|true`;
+const invocationPoolKey = (option: Pick<BoosterOption, 'packId' | 'inverse' | 'packIds'>) =>
+  `${poolScope(option.packId, option.inverse, option.packIds)}|true`;
+
+/** Identifiant des packs d'une réserve : un pack, tous les autres (`!`), ou une liste (`+`). */
+const poolScope = (packId: string | null, inverse?: boolean, packIds?: readonly string[]) =>
+  packIds ? `+${[...packIds].sort().join('+')}` : `${packId ?? 'classic'}${inverse ? '!' : ''}`;
 
 /**
  * Réserve d'une invocation (cartes invocables) ou d'une ascension (toutes les cartes du pack).
@@ -75,16 +79,19 @@ function getPool(
   packId: string | null,
   invocableOnly: boolean,
   inverse = false,
+  packIds?: readonly string[],
 ): Pool {
   let cache = poolCache.get(ctx);
   if (!cache) poolCache.set(ctx, (cache = new Map()));
-  const key = `${packId ?? 'classic'}${inverse ? '!' : ''}|${invocableOnly}`;
+  const key = `${poolScope(packId, inverse, packIds)}|${invocableOnly}`;
   const cached = cache.get(key);
   if (cached) return cached;
 
   const items = ctx.itemList.filter(
     (item) =>
-      (packId === null ? item.isClassic : item.packId === packId) !== inverse &&
+      (packIds
+        ? packIds.includes(item.packId)
+        : (packId === null ? item.isClassic : item.packId === packId) !== inverse) &&
       (!invocableOnly || item.invocable) &&
       !item.isFusion &&
       !item.isStar,
@@ -331,6 +338,8 @@ export interface BoosterOption {
   packId: string | null;
   /** Tirage dans tous les packs sauf `packId`. */
   inverse?: boolean;
+  /** Tirage dans cette liste de packs (semaine chaude), à la place de `packId`. */
+  packIds?: readonly string[];
   chroma: boolean;
   eventId?: string;
   oneTime?: boolean;
@@ -374,7 +383,7 @@ function listBoosterOptions(ctx: Context): BoosterOption[] {
   for (const event of ctx.catalog.events) {
     if (!event.active) continue;
     if (event.begin.slice(0, 10) > today || event.end.slice(0, 10) < today) continue;
-    const classic = !event.packId || event.packSlug === 'classique';
+    const classic = (!event.packId || event.packSlug === 'classique') && !event.packIds;
     const cost: Partial<Balances> = {};
     if (event.balanceCost > 0) cost.balance = event.balanceCost;
     if (event.loreDustCost > 0) cost.loreDust = event.loreDustCost;
@@ -392,7 +401,9 @@ function listBoosterOptions(ctx: Context): BoosterOption[] {
       cards: event.invokeCount,
       spec: BOOSTERS.basic,
       packId: classic ? null : event.packId,
-      chroma: classic,
+      // Semaine chaude : l'évènement liste plusieurs packs passés, tirés ensemble.
+      ...(event.packIds ? { packIds: event.packIds } : {}),
+      chroma: classic && !event.packIds,
       eventId: event.id,
       oneTime: event.oneTime,
       ...(featured.size > 0 ? { featured } : {}),
@@ -526,7 +537,7 @@ export function invocationEV(
   draws: Record<string, number>;
   pity: Float64Array | null;
 } {
-  const pool = getPool(ctx, option.packId, true, option.inverse);
+  const pool = getPool(ctx, option.packId, true, option.inverse, option.packIds);
   const poolKey = invocationPoolKey(option);
   const featured = featuredPool(ctx, option);
   const expectedNew: Record<string, number> = {};
@@ -613,7 +624,7 @@ function bucketsOf(ctx: Context, item: Item, shiny: Shiny) {
       seen.add(key);
       const bucket = featured
         ? featuredPool(ctx, option)?.get(key)
-        : getPool(ctx, option.packId, true, option.inverse).get(key);
+        : getPool(ctx, option.packId, true, option.inverse, option.packIds).get(key);
       if (bucket?.items.includes(item)) list.push({ key, bucket });
     }
     cache.set(id, list);

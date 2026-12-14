@@ -81,12 +81,14 @@ export function normalizeFusion(raw: ApiFusion): Fusion {
 }
 
 export function normalizeEvent(raw: ApiEvent): GameEvent {
+  const packs = raw.packs?.length ? raw.packs : raw.pack ? [raw.pack] : [];
   return {
     id: raw.id,
     name: raw.name,
-    packId: raw.pack?.id ?? null,
-    packSlug: raw.pack?.slug ?? null,
-    packName: raw.pack?.name ?? null,
+    packId: packs[0]?.id ?? null,
+    packSlug: packs[0]?.slug ?? null,
+    packName: packs[0]?.name ?? null,
+    ...(packs.length > 1 ? { packIds: packs.map((p) => p.id) } : {}),
     balanceCost: raw.balanceCost,
     loreDustCost: raw.loreDustCost,
     oneTime: raw.isOneTime,

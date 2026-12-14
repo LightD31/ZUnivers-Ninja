@@ -30,6 +30,7 @@ La v2 est une réécriture complète : TypeScript, aucune base de données, une 
   - invocations et ascensions, estimées en espérance à partir des vrais taux de drop ;
   - invocations gratuites : les bons du profil (`/im classique5dorée`, `/im pack10`…) et l'invocation
     premium des abonnés (trois par abonnement, 10 jours d'attente entre deux), faites d'office ;
+  - semaines chaudes : les invocations de packs passés annoncées par l'API (`/im zevent`) ;
   - défis de la semaine, avec leurs points de classement ;
   - mode Hardcore : aucun conseil quand aucune saison n'est en cours ;
   - succès : collections (toutes les cartes d'une rareté, d'un pack, toutes les constellations…)
@@ -439,6 +440,11 @@ premier étage gravi évite les 1 000 de réputation qu'une saison sans étage f
 Les bons d'invocation gratuite suivent les taux mesurés sur 6 500 cartes tirées par 50 joueurs : taux
 de rareté des boosters basiques, uniquement des dorées pour les bons « …dorée », et tous les packs
 d'évènement (sans le Classique) pour `pack10` et `/im premium`.
+
+Les semaines chaudes (le 15 de chaque mois, pendant une semaine) sont lues dans l'API : c'est un
+évènement de `/public/event/current` qui liste plusieurs packs passés (`packs`) pour 2 500 ZUMonnaie,
+comme `/im zevent`. Le planificateur tire alors dans l'ensemble de ces packs, sans chroma. La
+rotation et l'exclusion de l'année en cours sont décidées par le jeu, rien n'est codé en dur.
 
 Pour les invocations, deux règles du jeu s'ajoutent :
 
