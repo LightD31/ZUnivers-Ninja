@@ -111,6 +111,15 @@ export const BOOSTERS: Record<BoosterKind, BoosterSpec> = {
 export const CARDS_PER_INVOCATION = 10;
 
 /**
+ * Semaines chaudes (source : annonce ZUnivers) : le 15 de chaque mois, pendant une semaine, un
+ * pack passé s'invoque pour 2 500 ZUMonnaie. C'est l'API qui annonce le pack, et seulement une
+ * fois la semaine commencée : ces constantes servent à les anticiper (voir `horizon.ts`).
+ */
+export const HOT_WEEK_FIRST_DAY = 15;
+export const HOT_WEEK_DAYS = 7;
+export const HOT_WEEK_COST = 2500;
+
+/**
  * Bienveillance : après 209 cartes invoquées sans 4 ★, la 210ᵉ est une 4 ★, puis le compteur
  * repart à 210. Commune à tous les packs, classique ou d'évènement (source : annonce ZUnivers).
  */

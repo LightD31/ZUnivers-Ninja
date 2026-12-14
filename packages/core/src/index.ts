@@ -20,11 +20,11 @@ export {
   vortexGroups,
   type SeasonForecast,
 } from './rules/calendar';
+export { KNOWN_HOT_WEEKS, hotWeekOf, knownHotWeeks, mergeHotWeeks } from './rules/hotweek';
 export { reserveFor, reserveTotal, type Reserve } from './rules/reserve';
 export { boosterOptions, invocationEV, ascensionEV, type BoosterOption } from './rules/random';
 export {
   DEFAULT_OPTIONS,
-  HORIZON_SEASONS_MAX,
   OPTIONAL_ACTIONS,
   allowExcept,
   isOptionalAction,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildContext,
   createPlan,
   curveValue,
   reserveLabel,
@@ -52,6 +53,87 @@ const cristaux = (loreFragment: number) => ({
   loreDust: 0,
   loreFragment,
   upgradeDust: 0,
+});
+
+describe('semaines chaudes', () => {
+  const pack = (name: string, year: number | null, base: number) =>
+    Array.from({ length: 12 }, (_, i) =>
+      eventItem(base + i, `pack-${name}-${year}`, {
+        packName: name,
+        packYear: year,
+        rarity: 1 + (i % 4),
+      }),
+    );
+  // Rotation de trois packs : ZEvent (2025 et l'année en cours), BOAT (sans année), ZLAN.
+  const items = [
+    ...pack('ZEvent', 2025, 2000),
+    ...pack('ZEvent', 2026, 2100),
+    ...pack('BOAT', null, 2200),
+    ...pack('ZLAN', 2025, 2300),
+    ...Array.from({ length: 20 }, (_, i) => makeItem(1001 + i)),
+  ];
+  const rich = { balance: 20000, loreDust: 0, loreFragment: 0, upgradeDust: 0 };
+  const horizon = (balances = rich) =>
+    withHorizon(
+      makeContext(
+        makeCatalog(items, { season: season('Classique'), towers: TOWERS }),
+        makePlayer({ balances }),
+        { horizon: true },
+      ),
+    ).horizon!;
+
+  it('anticipe chaque pack de la rotation, et garde de la ZUMonnaie pour eux', () => {
+    const h = horizon();
+    const hot = h.sources.filter((s) => s.kind === 'hotweek');
+    expect(hot.map((s) => s.label).sort()).toEqual(['BOAT', 'ZEvent', 'ZLAN']);
+    expect(reserveLabel(hot[0]!)).toMatch(/^Semaine chaude « /);
+    expect(h.curves.balance?.steps.length).toBeGreaterThan(0);
+    // 10 cartes pour 2 500 : la monnaie gardée a plus de valeur qu'une monnaie sans semaine chaude.
+    expect(curveValue(h.curves.balance!, 2500)).toBeGreaterThan(0);
+  });
+
+  it('simule les packs passés seulement, sans l’année de la semaine', () => {
+    const zevent = horizon().sources.find((s) => s.label === 'ZEvent')!;
+    expect(zevent.actions[0]).toMatchObject({ kind: 'invoke', booster: 'event:prévision:ZEvent' });
+    // Rotation de trois packs : semaine attendue le 15/11/2026, ZEvent 2026 en est exclu.
+    expect(zevent.begin).toBe('2026-11-15');
+  });
+
+  it('compte les /journa et /bonus d’ici la semaine : un portefeuille vide en simule aussi', () => {
+    const empty = horizon({ ...rich, balance: 0 }).sources.filter((s) => s.kind === 'hotweek');
+    expect(empty.length).toBeGreaterThan(0);
+    // Le revenu certain d'ici la première semaine couvre déjà des dépenses à venir.
+    expect(horizon({ ...rich, balance: 0 }).curves.balance?.offset).toBeGreaterThan(0);
+  });
+
+  it('déduit la rotation des semaines chaudes déjà vues', () => {
+    // 15/12/2026 : BOAT est en cours (décembre) et ZEvent était en novembre. Avec trois packs, ZEvent
+    // revient dans deux mois, BOAT dans trois, et ZLAN, jamais vu, prend le mois restant.
+    const ctx = withHorizon(
+      buildContext(
+        makeCatalog(items, { season: null }),
+        makePlayer({ balances: rich }),
+        new Date('2026-12-15T12:00:00Z'),
+        resolveOptions({ horizon: true }),
+      ),
+    );
+    const begin = (label: string) => ctx.horizon!.sources.find((s) => s.label === label)?.begin;
+    expect(begin('ZLAN')).toBe('2027-01-15');
+    expect(begin('ZEvent')).toBe('2027-02-15');
+    expect(begin('BOAT')).toBe('2027-03-15');
+    // Un pack dont la place est connue pèse plus qu'un pack à un mois inconnu : sa dépense n'est
+    // pas diluée sur les autres mois.
+    expect(ctx.horizon!.sources.filter((s) => s.kind === 'hotweek')).toHaveLength(3);
+  });
+
+  it('ne simule rien sans invocation', () => {
+    const ctx = makeContext(
+      makeCatalog(items, { season: season('Classique'), towers: TOWERS }),
+      makePlayer({ balances: rich }),
+      { horizon: true, allow: { invoke: false } },
+    );
+    expect(withHorizon(ctx).horizon!.sources.some((s) => s.kind === 'hotweek')).toBe(false);
+  });
 });
 
 describe('courbe de valeur de garde', () => {
@@ -233,36 +315,27 @@ describe('heuristiques', () => {
   const towers = [...TOWERS, { name: 'Boss', group: 'Boss', packId: 'pack-boss' }];
 
   it('ne simule ni le Classique, ni un groupe improbable, ni un Vortex sans monnaie à y dépenser', () => {
-    const ctx = (loreFragment: number, horizonSeasons?: number) =>
+    const ctx = (loreFragment: number) =>
       withHorizon(
         makeContext(
           makeCatalog([zlan, zevent, boss], { season: season('Autres'), towers }),
           makePlayer({ balances: cristaux(loreFragment) }),
-          { horizon: true, ...(horizonSeasons ? { horizonSeasons } : {}) },
+          { horizon: true },
         ),
       );
     // Classique (rien de nouveau à forger), Boss (absent de la rotation), ZLAN et ZEvent sans
     // cristaux : aucune simulation.
-    expect(ctx(0).horizon?.stats).toMatchObject({ windows: 0, skipped: 4 });
+    const vortex = (loreFragment: number) =>
+      ctx(loreFragment).horizon?.sources.filter((s) => s.kind === 'vortex');
+    expect(vortex(0)).toEqual([]);
     // Avec des cristaux : ZLAN et ZEvent sont simulés, pas le Classique ni Boss.
-    expect(ctx(1000).horizon?.stats).toMatchObject({ windows: 2, skipped: 2 });
-    expect(ctx(1000).horizon?.sources.map((s) => s.label)).toEqual(['ZLAN', 'ZEvent']);
-    // Une seule saison examinée : le Vortex ZLAN (le prochain), pas le ZEvent (dans deux saisons).
-    expect(ctx(1000, 1).horizon?.stats).toMatchObject({ windows: 1, skipped: 3 });
-    expect(ctx(1000, 1).horizon?.sources.map((s) => s.label)).toEqual(['ZLAN']);
-    expect(ctx(1000, 1).horizon?.forecasts).toHaveLength(1);
+    expect(vortex(1000)?.map((s) => s.label)).toEqual(['ZLAN', 'ZEvent']);
   });
 
-  it('borne les réglages de l’anticipation', () => {
-    expect(resolveOptions({})).toMatchObject({ horizonDiscount: 0.9, horizonSeasons: 4 });
-    expect(resolveOptions({ horizonDiscount: 2, horizonSeasons: 0 })).toMatchObject({
-      horizonDiscount: 1,
-      horizonSeasons: 1,
-    });
-    expect(resolveOptions({ horizonDiscount: -1, horizonSeasons: 3.7 })).toMatchObject({
-      horizonDiscount: 0,
-      horizonSeasons: 3,
-    });
+  it('borne la valeur de l’avenir', () => {
+    expect(resolveOptions({})).toMatchObject({ horizonDiscount: 0.9 });
+    expect(resolveOptions({ horizonDiscount: 2 })).toMatchObject({ horizonDiscount: 1 });
+    expect(resolveOptions({ horizonDiscount: -1 })).toMatchObject({ horizonDiscount: 0 });
   });
 
   it("n'est calculée qu'avec l'option", () => {

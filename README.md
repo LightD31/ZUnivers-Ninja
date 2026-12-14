@@ -50,8 +50,8 @@ La v2 est une réécriture complète : TypeScript, aucune base de données, une 
   et les actions que tu ne veux pas faire (le recyclage, par exemple) : le plan est alors calculé
   sans elles, avec les monnaies que tu as déjà.
 - **Anticipation** (option expérimentale, désactivée par défaut) : le plan tient compte des prochains
-  Vortex (le prochain est annoncé par le jeu, les suivants sont prévus d'après ton historique) et des
-  essais d'ascension encore à venir. Une monnaie qui rapportera plus plus tard est gardée, et les conseils
+  Vortex (le prochain est annoncé par le jeu, les suivants sont prévus d'après ton historique), des
+  semaines chaudes et des essais d'ascension encore à venir, sur une rotation complète. Une monnaie qui rapportera plus plus tard est gardée, et les conseils
   disent pour quoi (voir [Anticipation](#anticipation-option-horizon)).
 - **Liens partagés** : l'adresse de la page la reproduit exactement (réglages, onglet, échange en
   cours et cartes choisies), et « Copier le lien » la copie (voir [Liens partagés](#liens-partagés)).
@@ -103,7 +103,6 @@ Toutes les variables sont facultatives, et documentées dans [`.env.example`](.e
 | `KEEP_FOR_GOLDEN_FUSIONS`    | `true`         | Garde aussi les exemplaires normaux à enchanter pour les fusions dorées encore à faire (les 100 pièces du puzzle doré, par exemple).                                               |
 | `HORIZON`                    | `false`        | Anticipe les prochains Vortex et les essais d'ascension à venir (voir [Anticipation](#anticipation-option-horizon)).                                                               |
 | `HORIZON_DISCOUNT`           | `0.9`          | Anticipation : ce que vaut un gain une saison de Vortex plus tard, face au même gain aujourd'hui (de `0` à `1`).                                                                   |
-| `HORIZON_SEASONS`            | `4`            | Anticipation : saisons de Vortex à venir examinées (de `1` à `8`, `4` = une rotation complète des groupes).                                                                        |
 | `SKIP_ACTIONS`               | —              | Actions que le plan ne propose jamais, séparées par des virgules (ex : `recycle,invoke` ; liste dans [API](#api)).                                                                 |
 | `DRY_RUN`                    | `false`        | Calcule sans rien envoyer.                                                                                                                                                         |
 | `PORT`                       | `8080`         | Port HTTP.                                                                                                                                                                         |
@@ -117,8 +116,7 @@ Toutes les variables sont facultatives, et documentées dans [`.env.example`](.e
   - `strategy` (`equilibre`, `prudent`, `epargne`, `vortex` ou `collectionneur`) ;
   - `beamWidth`, `branching` et `keepExtra` ;
   - `keepForGolden` et `keepForGoldenFusions` (`1` ou `0`) ;
-  - `horizon` (`1` ou `0`) pour l'anticipation, et ses réglages `horizonDiscount` et
-    `horizonSeasons` ;
+  - `horizon` (`1` ou `0`) pour l'anticipation, et son réglage `horizonDiscount` ;
   - `skip`, les actions refusées séparées par des virgules (`recycle`, `craft`, `enchant`,
     `fusion`, `constellation`, `invoke`, `ascension`, `evolution`). Présent même vide, il remplace
     `SKIP_ACTIONS` : `skip=` les autorise toutes ;
@@ -479,9 +477,19 @@ seulement leur poids fixe, mais aussi ce qu'elles rapporteront plus tard :
 - **cristaux** : les cartes d'évènement ne se forgent que pendant le Vortex de leur groupe. Le groupe
   du prochain Vortex est annoncé par le jeu, celui des suivants prévu d'après ton historique (ordre observé : Classique, Autres, ZLAN,
   ZEvent), et la forge de chacun est simulée avec ta collection ;
-- **poudre** : les essais d'ascension encore à créditer d'ici la fin du Vortex (deux par midi).
+- **poudre** : les essais d'ascension encore à créditer d'ici la fin du Vortex (deux par midi) ;
+- **ZUMonnaie** : les semaines chaudes (le 15 de chaque mois, un pack passé pour 2 500 ZUMonnaie).
+  L'API n'annonce le pack qu'une fois la semaine commencée : le plan envisage donc chaque pack de la
+  rotation (un par mois, autant de mois que de packs), à un mois inconnu, et garde de la ZUMonnaie
+  si l'une de ces semaines rapporte plus que les invocations d'aujourd'hui. Le serveur note chaque
+  semaine chaude qu'il voit passer dans son fichier d'état (`STATE_FILE`), par mode de jeu, et un
+  pack revient exactement une rotation après sa dernière semaine : plus l'historique est long, plus
+  l'ordre est connu, et moins il reste de mois inconnus. Novembre 2026 (ZEvent) et décembre 2026
+  (BOAT) sont déjà connus. Sans serveur (l'interface seule), seule l'évènement en cours est vu.
 
-Les évènements ne sont pas anticipés : l'API ne les annonce pas avant leur début.
+Les autres évènements (l'invocation de la semaine, par exemple) ne sont pas anticipés : l'API ne les
+annonce pas avant leur début. L'étendue est toujours une rotation complète, sans réglage. Chaque période est simulée avec ton solde
+et les `/journa` et `/bonus` que tu auras gagnés d'ici là.
 
 Une dépense n'est faite aujourd'hui que si elle rapporte plus que ce que ses monnaies rapporteraient
 plus tard, et seulement pour la part qui sera vraiment dépensée : au-delà, une monnaie retrouve son
@@ -490,12 +498,10 @@ les conseils signalent les échéances proches (fin du Vortex et de sa forge, fi
 des défis de la semaine). L'étude complète, avec ses
 limites, est dans [`docs/planification-temporelle.md`](docs/planification-temporelle.md).
 
-Deux réglages, dans le panneau « Réglages » de l'interface, l'API ou les variables d'environnement :
+Un réglage, dans le panneau « Réglages » de l'interface, l'API ou les variables d'environnement :
 
 - **Valeur de l'avenir** (`horizonDiscount`, 0,9) : ce que vaut un gain une saison de Vortex plus
-  tard, face au même gain aujourd'hui. Plus elle est haute, plus le plan attend ;
-- **Saisons examinées** (`horizonSeasons`, 4) : prochains Vortex pris en compte. 4 couvre une
-  rotation complète des groupes, 1 n'attend que le prochain Vortex.
+  tard, face au même gain aujourd'hui. Plus elle est haute, plus le plan attend.
 
 ## Développement
 

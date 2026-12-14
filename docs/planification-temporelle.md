@@ -110,7 +110,8 @@ se dépensent aujourd'hui (test « ne garde que ce que le prochain Vortex dépen
 
 ### 4.3 Les périodes à venir (`packages/core/src/engine/horizon.ts`)
 
-Chaque période est simulée une fois, en glouton (la même `rollout` qui calcule déjà le prix
+Chaque période est simulée une fois, avec le solde du joueur et les `/journa` et `/bonus` gagnés d'ici
+sa veille (`lootUntil`), en glouton (la même `rollout` qui calcule déjà le prix
 d'opportunité des monnaies), depuis l'état de départ du plan. Seules ses nouveautés sont proposées
 (`Context.futureWindow`) :
 
@@ -118,8 +119,14 @@ d'opportunité des monnaies), depuis l'état de départ du plan. Seules ses nouv
   - Chaque dépense vaut son gain par cristal × probabilité × rabais.
   - Le rabais est de 0,9 par saison d'attente (option `horizonDiscount`) : l'inventaire aura
     changé, et le groupe n'est qu'une prévision.
-  - La probabilité est celle que le groupe revienne dans les 4 prochaines saisons (option
-    `horizonSeasons`), saison par saison.
+  - La probabilité est celle que le groupe revienne dans une rotation complète (autant de saisons
+    que de groupes), saison par saison.
+- **Semaines chaudes** : le 15 de chaque mois, un pack passé pour 2 500 ZUMonnaie. L'API ne
+  l'annonce qu'au début de la semaine : chaque pack de la rotation (un par mois) est simulé une fois,
+  avec les ZUMonnaie du joueur, à un mois inconnu. Son poids est la moyenne du rabais sur ces mois.
+  Les packs tirés sont ceux du groupe, l'année de la semaine exclue. Les semaines déjà vues
+  (notées par le serveur, plus novembre et décembre 2026) fixent la place de leur pack : il revient
+  une rotation plus tard, donc son poids n'est plus dilué sur les autres mois (`knownHotWeeks`).
 - **Essais d'ascension à venir** : chaque essai vaut ce que rapporte une ascension à l'étage où le
   joueur en sera, avec les mêmes termes que le candidat d'ascension de la recherche.
 

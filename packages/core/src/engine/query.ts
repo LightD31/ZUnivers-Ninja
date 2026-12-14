@@ -1,6 +1,5 @@
 import { CURRENCIES, type Currency } from '../model/types';
 import {
-  HORIZON_SEASONS_MAX,
   OPTIONAL_ACTIONS,
   allowExcept,
   isOptionalAction,
@@ -46,9 +45,7 @@ export function parsePlannerQuery(query: Record<string, string | undefined>): Pl
     options.keepForGoldenFusions = query.keepForGoldenFusions === '1';
   if (query.horizon === '0' || query.horizon === '1') options.horizon = query.horizon === '1';
   const horizonDiscount = clamp(query.horizonDiscount, 0, 1);
-  const horizonSeasons = clamp(query.horizonSeasons, 1, HORIZON_SEASONS_MAX);
   if (horizonDiscount !== undefined) options.horizonDiscount = horizonDiscount;
-  if (horizonSeasons !== undefined) options.horizonSeasons = horizonSeasons;
   // Actions refusées, séparées par des virgules. Présent (même vide), il remplace celles du
   // serveur : `skip=` les autorise toutes.
   if (query.skip !== undefined)
@@ -69,13 +66,7 @@ export function parsePlannerQuery(query: Record<string, string | undefined>): Pl
 export function plannerQuery(options: QueryOptions): Record<string, string> {
   const preset = resolveOptions({ strategy: options.strategy });
   const query: Record<string, string> = { strategy: preset.strategy };
-  const numbers = [
-    'beamWidth',
-    'branching',
-    'keepExtra',
-    'horizonDiscount',
-    'horizonSeasons',
-  ] as const;
+  const numbers = ['beamWidth', 'branching', 'keepExtra', 'horizonDiscount'] as const;
   for (const key of numbers) if (options[key] !== preset[key]) query[key] = String(options[key]);
   const flags = ['keepForGolden', 'keepForGoldenFusions', 'horizon'] as const;
   for (const key of flags) if (options[key] !== preset[key]) query[key] = options[key] ? '1' : '0';

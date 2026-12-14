@@ -140,6 +140,19 @@ export interface Catalog {
   towers: TowerInfo[];
   /** Tour du prochain Vortex, annoncée par l'API (absente des anciens instantanés). */
   nextTower?: TowerInfo | null;
+  /** Semaines chaudes passées que le serveur a notées : l'API ne garde que l'évènement en cours. */
+  hotWeeks?: HotWeekLog[];
+}
+
+/** Une semaine chaude déjà vue : sert à déduire l'ordre de la rotation des packs. */
+export interface HotWeekLog {
+  /** Premier et dernier jour (AAAA-MM-JJ). */
+  begin: string;
+  end: string;
+  /** Nom du pack (« ZEvent », « BOAT »…) : celui du groupe de packs tiré. */
+  packName: string;
+  /** Packs tirés ensemble, quand l'API les liste. */
+  packIds: string[];
 }
 
 export interface OwnedCard {

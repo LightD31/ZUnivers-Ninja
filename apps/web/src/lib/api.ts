@@ -34,7 +34,6 @@ async function fetchFromServer(
     keepForGoldenFusions: settings.keepForGoldenFusions ? '1' : '0',
     horizon: settings.horizon ? '1' : '0',
     horizonDiscount: String(settings.horizonDiscount),
-    horizonSeasons: String(settings.horizonSeasons),
     skip: settings.skip.join(','),
     wBalance: String(settings.weights.balance),
     wLoreDust: String(settings.weights.loreDust),

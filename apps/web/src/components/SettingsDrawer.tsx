@@ -1,4 +1,4 @@
-import { CURRENCY_LABEL, HORIZON_SEASONS_MAX, type Currency } from '@zuninja/core';
+import { CURRENCY_LABEL, type Currency } from '@zuninja/core';
 import { RotateCcw, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { DEFAULT_SETTINGS, withStrategy, type Settings } from '../lib/settings';
@@ -120,7 +120,8 @@ export function SettingsDrawer({ open, settings, onChange, onClose }: Props) {
             <legend className="text-sm font-medium">Anticipation</legend>
             <p className="text-xs text-white/60">
               S'appliquent quand « Anticiper » est cochée sous la recherche : le plan garde les
-              monnaies qui rapporteront plus au prochain Vortex ou aux essais d'ascension à venir.
+              monnaies qui rapporteront plus aux prochains Vortex, aux semaines chaudes ou aux
+              essais d'ascension à venir, sur une rotation complète.
             </p>
             <Slider
               label="Valeur de l'avenir"
@@ -132,14 +133,6 @@ export function SettingsDrawer({ open, settings, onChange, onClose }: Props) {
               step={5}
               format={(v) => `${v} %`}
               onChange={(v) => onChange({ ...settings, horizonDiscount: v / 100 })}
-            />
-            <Slider
-              label="Saisons examinées"
-              hint="Prochains Vortex pris en compte. 4 couvre une rotation complète des groupes ; 1 n'attend que le prochain Vortex."
-              value={settings.horizonSeasons}
-              min={1}
-              max={HORIZON_SEASONS_MAX}
-              onChange={(horizonSeasons) => onChange({ ...settings, horizonSeasons })}
             />
           </fieldset>
         </div>

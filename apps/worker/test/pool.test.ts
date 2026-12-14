@@ -119,6 +119,30 @@ const userCalls = (fetch: ReturnType<typeof fixtureApi>) =>
   fetch.mock.calls.filter(([url]) => /\/public\/user\/[^/]+$/.test(new URL(String(url)).pathname))
     .length;
 
+describe('mémoire des semaines chaudes', { timeout: 30_000 }, () => {
+  it('note les évènements une fois par catalogue, et rend les semaines déjà vues', async () => {
+    const seen = [{ begin: '2026-11-15', end: '2026-11-21', packName: 'ZEvent', packIds: [] }];
+    const record = vi.fn();
+    const plans = track(
+      new PlanService({
+        apiBaseUrl: 'https://zunivers.test',
+        catalogTtlMs: 60_000,
+        planner: {},
+        threads: 1,
+        queueLimit: 1,
+        timeLimitMs: 0,
+        fetch: fixtureApi() as unknown as typeof globalThis.fetch,
+        hotWeeks: { list: () => seen, record },
+      }),
+    );
+    const catalog = await plans.catalog('NORMAL');
+    expect(catalog.hotWeeks).toEqual(seen);
+    await plans.catalog('NORMAL');
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record).toHaveBeenCalledWith('NORMAL', catalog.events);
+  });
+});
+
 describe('service de plans', { timeout: 30_000 }, () => {
   it('partage le calcul entre des requêtes identiques simultanées', async () => {
     const fetch = fixtureApi();

@@ -12,6 +12,7 @@ import {
   tradesAvailable,
   ZuNotFoundError,
   type Catalog,
+  type HotWeekLog,
   type ItemOwner,
   type MarketListing,
   type MarketOffer,
@@ -56,7 +57,18 @@ const THREAD_TIMEOUT_MARGIN_MS = 30_000;
 type ServiceConfig = Pick<
   Config,
   'apiBaseUrl' | 'catalogTtlMs' | 'planner' | 'threads' | 'queueLimit' | 'timeLimitMs'
-> & { fetch?: typeof fetch; metrics?: Metrics | null };
+> & {
+  fetch?: typeof fetch;
+  metrics?: Metrics | null;
+  /**
+   * Mémoire des semaines chaudes : l'API ne donne que l'évènement en cours, le planificateur
+   * déduit de celles déjà vues l'ordre de la rotation des packs.
+   */
+  hotWeeks?: {
+    list: (ruleSet: RuleSet) => HotWeekLog[];
+    record: (ruleSet: RuleSet, events: Catalog['events']) => void;
+  };
+};
 
 /** Pas d'échanges dans ce mode de jeu (Hardcore). */
 export class TradeUnavailableError extends Error {
@@ -149,8 +161,14 @@ export class PlanService {
   }
 
   /** Catalogue partagé entre tous les joueurs, rafraîchi périodiquement. */
-  catalog(ruleSet: RuleSet): Promise<Catalog> {
-    return this.catalogs.get(ruleSet, () => fetchCatalog(this.client(ruleSet)));
+  async catalog(ruleSet: RuleSet): Promise<Catalog> {
+    const catalog = await this.catalogs.get(ruleSet, async () => {
+      const fetched = await fetchCatalog(this.client(ruleSet));
+      this.config.hotWeeks?.record(ruleSet, fetched.events);
+      return fetched;
+    });
+    const hotWeeks = this.config.hotWeeks?.list(ruleSet);
+    return hotWeeks && hotWeeks.length > 0 ? { ...catalog, hotWeeks } : catalog;
   }
 
   /**

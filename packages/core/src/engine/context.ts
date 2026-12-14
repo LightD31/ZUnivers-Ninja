@@ -4,6 +4,7 @@ import {
   type Catalog,
   type Currency,
   type Fusion,
+  type GameEvent,
   type Item,
   type Player,
   type RarityConfig,
@@ -64,8 +65,6 @@ export interface PlannerOptions {
    * (de 0 à 1). L'inventaire aura changé d'ici là, et le groupe du Vortex n'est qu'une prévision.
    */
   horizonDiscount: number;
-  /** Anticipation : saisons de Vortex à venir examinées (4 = une rotation complète des groupes). */
-  horizonSeasons: number;
   /** Actions autorisées. */
   allow: {
     recycle: boolean;
@@ -97,7 +96,6 @@ export const DEFAULT_OPTIONS: PlannerOptions = {
   keepForGoldenFusions: true,
   horizon: false,
   horizonDiscount: 0.9,
-  horizonSeasons: 4,
   allow: {
     recycle: true,
     craft: true,
@@ -140,7 +138,6 @@ export type QueryOptions = Pick<
   | 'keepForGoldenFusions'
   | 'horizon'
   | 'horizonDiscount'
-  | 'horizonSeasons'
   | 'allow'
   | 'weights'
 >;
@@ -155,13 +152,9 @@ export const queryOptions = (o: PlannerOptions): QueryOptions => ({
   keepForGoldenFusions: o.keepForGoldenFusions,
   horizon: o.horizon,
   horizonDiscount: o.horizonDiscount,
-  horizonSeasons: o.horizonSeasons,
   allow: { ...o.allow },
   weights: { ...o.weights },
 });
-
-/** Saisons de Vortex examinées au plus par l'anticipation : deux rotations complètes. */
-export const HORIZON_SEASONS_MAX = 8;
 
 const finite = (value: number | undefined, fallback: number) =>
   value !== undefined && Number.isFinite(value) ? value : fallback;
@@ -193,10 +186,6 @@ export function resolveOptions(input: PlannerOptionsInput = {}): PlannerOptions 
     evFactor: Math.min(1, Math.max(0, finite(input.evFactor, base.evFactor))),
     newCardBonus: Math.max(0, finite(input.newCardBonus, base.newCardBonus)),
     horizonDiscount: Math.min(1, Math.max(0, finite(input.horizonDiscount, base.horizonDiscount))),
-    horizonSeasons: Math.min(
-      HORIZON_SEASONS_MAX,
-      Math.max(1, Math.floor(finite(input.horizonSeasons, base.horizonSeasons))),
-    ),
     weights: { ...base.weights, ...input.weights },
     allow: { ...base.allow, ...input.allow },
   };
@@ -231,9 +220,9 @@ export interface Context {
   duplicateWeights?: Balances;
   /**
    * Simulation d'une période à venir (voir `horizon.ts`) : seules ses nouveautés sont proposées,
-   * les packs que le Vortex prévu ouvre à la forge.
+   * les packs que le Vortex prévu ouvre à la forge, ou l'invocation de la semaine chaude prévue.
    */
-  futureWindow?: { packs: Set<string> };
+  futureWindow?: { packs: Set<string>; hotWeek?: GameEvent };
 }
 
 export function buildContext(
