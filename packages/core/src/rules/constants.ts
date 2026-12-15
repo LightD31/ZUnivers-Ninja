@@ -30,6 +30,8 @@ export const ASCENSION_CREDIT_HOUR = 12;
 export const BOSS_ATTACK_COST = 100;
 export const BOSS_BASE_DAMAGE = 50;
 export const BOSS_ATTACK_HOUR = 21;
+/** Rareté de la carte reçue à la chute d'un boss, dès le premier coup (carte ★★★★ classique). */
+export const BOSS_CARD_RARITY = 4;
 
 /** Une saison de Vortex dure deux semaines, du lundi au lundi (source : /public/tower/season). */
 export const SEASON_DAYS = 14;

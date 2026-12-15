@@ -1,5 +1,6 @@
+import type { Context } from '../engine/context';
 import type { BossSpawn, Player } from '../model/types';
-import { BOSS_ATTACK_HOUR, BOSS_BASE_DAMAGE } from './constants';
+import { BOSS_ATTACK_HOUR, BOSS_BASE_DAMAGE, BOSS_CARD_RARITY } from './constants';
 import { gameClock } from './time';
 
 const DAY_MS = 86_400_000;
@@ -33,4 +34,13 @@ export function bossAttacksLeft(
 /** Dégâts moyens d'un coup : 50 en moyenne, fois le multiplicateur du boss, coups critiques compris. */
 export function bossDamagePerHit(boss: BossSpawn, criticalChance: number): number {
   return BOSS_BASE_DAMAGE * boss.multiplier * (1 + criticalChance);
+}
+
+/**
+ * Points de la carte que donne un boss à sa chute : une ★★★★ classique (80 points), comme les
+ * autres cartes de cette rareté. Les cartes de boss ne sont pas dans le catalogue public.
+ */
+export function bossCardPoints(ctx: Context): number {
+  const card = ctx.itemList.find((i) => i.isClassic && i.counting && i.rarity === BOSS_CARD_RARITY);
+  return card?.scores[0] ?? 0;
 }

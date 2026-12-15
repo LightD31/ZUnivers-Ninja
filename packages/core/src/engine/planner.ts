@@ -852,6 +852,7 @@ export function candidates(ctx: Context, state: State, affordableOnly = true): C
       const points =
         current.achievementPoints -
         state.achievementPoints +
+        (current.ev - state.ev) * ctx.options.evFactor +
         (current.balances.loreDust - (state.balances.loreDust - spent)) * w.loreDust;
       if (points <= best) continue;
       best = points;

@@ -33,7 +33,8 @@ La v2 est une réécriture complète : TypeScript, aucune base de données, une 
   - semaines chaudes : les invocations de packs passés annoncées par l'API (`/im zevent`) ;
   - boss : les coups `/taper` du boss en cours (un par jour à partir de 21 h, cumulables, 100 de
     poudre), pour les succès qu'ils font avancer (se battre contre un boss, participer à sa chute,
-    dégâts cumulés) ; les récompenses de classement et la carte du boss ne sont pas comptées ;
+    dégâts cumulés), et pour la carte du boss, reçue à sa chute dès un seul coup ; les récompenses
+    de classement ne sont pas comptées ;
   - défis de la semaine, avec leurs points de classement ;
   - mode Hardcore : aucun conseil quand aucune saison n'est en cours ;
   - succès : collections (toutes les cartes d'une rareté, d'un pack, toutes les constellations…)

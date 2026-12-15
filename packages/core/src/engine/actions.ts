@@ -16,7 +16,7 @@ import {
   settleExpectedNew,
   type BoosterOption,
 } from '../rules/random';
-import { bossDamagePerHit } from '../rules/boss';
+import { bossCardPoints, bossDamagePerHit } from '../rules/boss';
 import { reserveBeforeConstellation, reserveFor, reserveTotal } from '../rules/reserve';
 import type { Balances, Item, Shiny } from '../model/types';
 import {
@@ -338,6 +338,13 @@ function applyInner(ctx: Context, s0: State, action: Action): Result {
       s.balances.loreDust -= BOSS_ATTACK_COST;
       s.bossAttacksLeft -= 1;
       s.bossDamage += damage;
+      // Un seul coup suffit : à la chute du boss, le joueur reçoit sa carte (et le succès qui va
+      // avec, tant qu'il ne l'a pas). On compte la carte une fois, avec ce succès.
+      const fall = ctx.achievements.findIndex((g) => g.counter === 'bossFall');
+      if (fall >= 0 && s0.achievements[fall]! < ctx.achievements[fall]!.max) {
+        s.ev += bossCardPoints(ctx);
+        s.expectedNewCards += 1;
+      }
       progressAchievements(ctx, s, 'bossFight', 1);
       progressAchievements(ctx, s, 'bossFall', 1);
       progressAchievements(ctx, s, 'bossDamage', damage);

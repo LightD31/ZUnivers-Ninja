@@ -8,7 +8,11 @@ import {
   type Achievement,
   type BossSpawn,
 } from '../src';
-import { makeCatalog, makeContext, makePlayer, TEST_NOW } from './factory';
+import { makeCatalog, makeContext, makeItem, makePlayer, TEST_NOW } from './factory';
+
+// La carte que donne le boss à sa chute vaut celle d'une ★★★★ classique.
+const cardItem = makeItem(4001);
+const catalog = () => makeCatalog([cardItem], { boss });
 
 const boss: BossSpawn = {
   id: 'spawn',
@@ -72,7 +76,7 @@ describe('coups au boss', () => {
   ];
 
   it('vise les succès du boss en cours et fait avancer les dégâts', () => {
-    const ctx = makeContext(makeCatalog([], { boss }), player(0, achievements));
+    const ctx = makeContext(catalog(), player(0, achievements));
     expect(ctx.achievements.map((a) => a.counter)).toEqual(['bossFight', 'bossFall', 'bossDamage']);
     const state = initialState(ctx);
     // Le 11 à 14 h : deux coups crédités (les 9 et 10), aucun porté.
@@ -81,21 +85,27 @@ describe('coups au boss', () => {
     expect(applied.balanceDelta.loreDust).toBe(-100);
     // 50 de dégâts × 1,5 de multiplicateur × 1,1 de critiques.
     expect(applied.state.bossDamage).toBeCloseTo(82.5);
+    // La carte du boss arrive une fois, avec le succès de sa chute.
+    expect(applied.state.ev).toBe(cardItem.scores[0]);
+    expect(applied.state.expectedNewCards).toBe(1);
     expect(applied.state.achievements[0]).toBe(1);
     expect(applied.state.achievements[1]).toBe(1);
     expect(applied.state.achievements[2]).toBeCloseTo(82.5);
     expect(applied.state.achievementPoints).toBe(120);
     expect(applied.state.bossAttacksLeft).toBe(1);
+    const again = applyAction(ctx, applied.state, { kind: 'boss' })!;
+    expect(again.state.ev).toBe(cardItem.scores[0]);
+    expect(again.state.expectedNewCards).toBe(1);
   });
 
   it('ne frappe pas sans coup restant, sans poudre ni sans boss', () => {
-    const noneLeft = makeContext(makeCatalog([], { boss }), player(2, achievements));
+    const noneLeft = makeContext(catalog(), player(2, achievements));
     expect(applyAction(noneLeft, initialState(noneLeft), { kind: 'boss' })).toBeNull();
     const noBoss = makeContext(makeCatalog([]), player(0, achievements));
     expect(noBoss.achievements).toEqual([]);
     expect(applyAction(noBoss, initialState(noBoss), { kind: 'boss' })).toBeNull();
     const poor = makeContext(
-      makeCatalog([], { boss }),
+      catalog(),
       makePlayer({
         balances: { balance: 0, loreDust: 99, loreFragment: 0, upgradeDust: 0 },
         achievements,
@@ -107,7 +117,7 @@ describe('coups au boss', () => {
   it('propose /taper quand les succès valent la poudre, pas sans eux', () => {
     const plan = (list: Achievement[]) =>
       createPlan({
-        catalog: makeCatalog([], { boss }),
+        catalog: catalog(),
         player: player(0, list),
         options: { weights: { loreDust: 0.05 } },
         now: TEST_NOW,
@@ -116,6 +126,7 @@ describe('coups au boss', () => {
     const withGoals = plan(achievements);
     expect(withGoals.commands).toEqual(['/taper']);
     expect(withGoals.gain.achievements).toBe(120);
+    expect(withGoals.gain.expected).toBe(cardItem.scores[0]);
     expect(plan([]).commands).toEqual([]);
     // 1 000 de dégâts : ~12 coups pour 50 points, bien plus que la poudre ne vaut : pas visé.
     expect(plan([achievements[3]!]).commands).toEqual([]);
@@ -123,7 +134,7 @@ describe('coups au boss', () => {
 
   it('respecte le refus des coups au boss', () => {
     const plan = createPlan({
-      catalog: makeCatalog([], { boss }),
+      catalog: catalog(),
       player: player(0, achievements),
       options: { weights: { loreDust: 0.05 }, allow: { boss: false } },
       now: TEST_NOW,
