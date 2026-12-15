@@ -34,6 +34,7 @@ import {
   fork,
   getCard,
   pay,
+  gainBossCard,
   gainReputation,
   progressAchievements,
   progressChallenges,
@@ -344,6 +345,7 @@ function applyInner(ctx: Context, s0: State, action: Action): Result {
       if (fall >= 0 && s0.achievements[fall]! < ctx.achievements[fall]!.max) {
         s.ev += bossCardPoints(ctx);
         s.expectedNewCards += 1;
+        gainBossCard(ctx, s);
       }
       progressAchievements(ctx, s, 'bossFight', 1);
       progressAchievements(ctx, s, 'bossFall', 1);

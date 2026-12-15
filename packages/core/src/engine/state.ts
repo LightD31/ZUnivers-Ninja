@@ -1,4 +1,4 @@
-import { CONSTELLATION_POINTS_FACTOR, PITY_CARDS } from '../rules/constants';
+import { BOSS_ATTACK_COST, CONSTELLATION_POINTS_FACTOR, PITY_CARDS } from '../rules/constants';
 import { bossAttacksLeft } from '../rules/boss';
 import { ascensionCredits, gameClock } from '../rules/time';
 import {
@@ -232,6 +232,26 @@ export function progressAchievements(
 ): void {
   ctx.achievements.forEach((goal, index) => {
     if (goal.counter === counter) advanceAchievement(ctx, state, index, amount);
+  });
+}
+
+/**
+ * Carte du boss en cours, pour les collections qui l'attendent (`bossCard`) : `got` une fois reçue
+ * (le succès de sa chute est obtenu), `obtainable` si un coup est possible, sinon `blocked`.
+ */
+export function bossCardStatus(ctx: Context, state: State): 'got' | 'obtainable' | 'blocked' {
+  const fall = ctx.achievements.findIndex((g) => g.counter === 'bossFall');
+  if (fall < 0) return 'blocked';
+  if (state.achievements[fall]! >= ctx.achievements[fall]!.max) return 'got';
+  return state.bossAttacksLeft > 0 && state.balances.loreDust >= BOSS_ATTACK_COST
+    ? 'obtainable'
+    : 'blocked';
+}
+
+/** La carte du boss est reçue : les collections qui n'attendaient plus qu'elle avancent. */
+export function gainBossCard(ctx: Context, state: State): void {
+  ctx.achievements.forEach((goal, index) => {
+    if (goal.bossCard) advanceAchievement(ctx, state, index, 1);
   });
 }
 

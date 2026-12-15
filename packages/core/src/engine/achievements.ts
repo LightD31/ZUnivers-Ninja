@@ -1,3 +1,4 @@
+import { BOSS_CARD_RARITY } from '../rules/constants';
 import {
   SHINIES,
   cardKey,
@@ -50,6 +51,11 @@ export interface AchievementGoal {
   counter: AchievementCounter | null;
   /** Faction et réputation à gagner dans son Vortex pour atteindre le niveau visé. */
   reputation: { faction: string; needed: number } | null;
+  /**
+   * Collection classique à laquelle il ne manque, hors catalogue, que la carte du boss en cours :
+   * un coup `/taper` la donne (voir `bossCardStatus`).
+   */
+  bossCard: boolean;
 }
 
 const normalize = (text: string) =>
@@ -111,6 +117,12 @@ const REPUTATION_LEVELS: Record<string, number> = {
  * l'API les compte, mais le planificateur ne peut ni les voir ni les obtenir.
  */
 const OUTSIDE_CATALOG_MAX = 5;
+/**
+ * Boss dont la carte compte pour les collections classiques (Obtenir toutes les cartes ★★★★,
+ * classiques…) : vérifié le 15/12/2026 sur 60 joueurs, la progression de l'API monte d'un cran pour
+ * Hades, Sarah Kerrigan et Xal'atath, pas pour Lil Bark. Les autres boss sont inconnus.
+ */
+const COLLECTION_BOSSES = new Set(['hades', 'sarah kerrigan', "xal'atath"]);
 
 /** Cartes visées par un succès de collection, d'après sa description. */
 function goalCards(catalog: Catalog, items: Item[], description: string): GoalCard[] | null {
@@ -216,6 +228,7 @@ function resolveAchievement(
     cards: null,
     counter: null,
     reputation: null,
+    bossCard: false,
   };
 
   // « Atteindre le niveau Exalté de la réputation RPZ » : seul le Vortex en cours peut la faire monter.
@@ -256,6 +269,29 @@ function resolveAchievement(
   // progression de l'API et les cartes trouvées.
   const outside = achievement.max - cards.length;
   const allowed = RE_CLASSIC.test(description) ? OUTSIDE_CATALOG_MAX : 0;
-  if (outside < 0 || outside > allowed || achievement.current - met !== outside) return null;
-  return { ...base, cards, constellation, current: met + outside };
+  const owned = achievement.current - met;
+  if (outside < 0 || outside > allowed || owned < 0 || owned > outside) return null;
+  if (owned === outside) return { ...base, cards, constellation, current: met + outside };
+  // Il manque une carte hors catalogue : un seul coup au boss en cours la donne, s'il compte ici.
+  if (outside - owned === 1 && bossCardPending(catalog, player, description))
+    return { ...base, cards, constellation, current: met + owned, bossCard: true };
+  return null;
+}
+
+/**
+ * Le boss en cours donne-t-il la dernière carte hors catalogue de cette collection ? Il faut que sa
+ * carte compte pour elle (toutes les ★★★★ ou toutes les classiques, pas les dorées) et que le
+ * joueur ne l'ait pas encore : son succès « chute » n'est pas obtenu.
+ */
+function bossCardPending(catalog: Catalog, player: Player, description: string): boolean {
+  const boss = catalog.boss;
+  const classic = RE_CLASSIC.exec(description);
+  if (!boss || !classic || classic[2] || (classic[1] && classic[1].length !== BOSS_CARD_RARITY))
+    return false;
+  const name = normalize(boss.name);
+  if (!COLLECTION_BOSSES.has(name)) return false;
+  return player.achievements.some(
+    (a) =>
+      a.current < a.max && normalize(a.description) === `avoir participe a la chute de ${name}`,
+  );
 }

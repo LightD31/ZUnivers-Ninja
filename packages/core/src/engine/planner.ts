@@ -35,7 +35,7 @@ import {
 import { canRecycle, craftCost, enchantCost, forgeCurrency, type Context } from './context';
 import { CARD_SEPARATOR, COMMAND_MAX_LENGTH, cardsToken, commandPrefix } from './commands';
 import { holdCost } from './hold';
-import { getCard, initialState, stateValue, type State } from './state';
+import { bossCardStatus, getCard, initialState, stateValue, type State } from './state';
 
 export interface Step {
   action: Action;
@@ -426,7 +426,8 @@ function adjusted(
     }
     for (const [index, count] of progress ?? []) {
       const goal = ctx.achievements[index]!;
-      if (state.achievements[index]! + count >= goal.max)
+      const boss = goal.bossCard && bossCardStatus(ctx, state) === 'obtainable' ? 1 : 0;
+      if (state.achievements[index]! + count >= goal.max - boss)
         delta += goal.score + goal.rewardLoreDust * ctx.options.weights.loreDust;
     }
   }
@@ -439,8 +440,10 @@ function adjusted(
  */
 function nearAchievements(ctx: Context, state: State): Set<number> {
   const near = new Set<number>();
+  const boss = bossCardStatus(ctx, state) === 'obtainable' ? 1 : 0;
   ctx.achievements.forEach((goal, index) => {
-    const missing = goal.max - state.achievements[index]!;
+    // La carte du boss en cours se prend d'un coup : elle ne compte pas parmi les cartes à forger.
+    const missing = goal.max - state.achievements[index]! - (goal.bossCard ? boss : 0);
     if (goal.cards && !goal.constellation && missing > 0 && missing <= ACHIEVEMENT_MISSING_MAX)
       near.add(index);
   });
@@ -739,7 +742,27 @@ export function candidates(ctx: Context, state: State, affordableOnly = true): C
     Object.keys(state.expectedNew).length > 0 ? [new Map(), new Map(), new Map()] : null;
   const near = nearAchievements(ctx, state);
   const shifts = Object.keys(state.drawsPerCard).length > 0 ? new Map<string, number>() : null;
-  for (const c of forgeCandidates(ctx, state)) {
+  for (const forged of forgeCandidates(ctx, state)) {
+    let c = forged;
+    // Forger les dernières cartes d'une collection qui attend aussi la carte du boss : le coup
+    // suit, ou la chaîne ne mène à rien (voir `bossCardStatus`).
+    if (c.completes !== undefined && ctx.achievements[c.completes]?.bossCard) {
+      const status = bossCardStatus(ctx, state);
+      if (status === 'blocked') continue;
+      if (status === 'obtainable') {
+        const price = addCost(c.price, 'loreDust', BOSS_ATTACK_COST);
+        c = {
+          ...candidate(
+            ctx,
+            [...c.actions, { kind: 'boss' }],
+            c.gain - BOSS_ATTACK_COST * ctx.options.weights.loreDust,
+            price,
+            c.obtains,
+          ),
+          completes: c.completes,
+        };
+      }
+    }
     if (!payable(c.price)) continue;
     const estimated = adjusted(ctx, state, c, drawn, near, shifts);
     const bonus = challengeBonus(ctx, state, c.actions);
