@@ -145,8 +145,8 @@ describe('coups au boss', () => {
   describe('collection ★★★★ et carte du boss', () => {
     const four = [makeItem(4001), makeItem(4002)];
     const description = 'Obtenir toutes les cartes ★★★★ classiques';
-    // 2 cartes au catalogue et 3 hors catalogue (Hades, Sarah Kerrigan, Xal'atath).
-    const goal = (current: number) => achievement(description, current, 5, 600);
+    // 2 cartes au catalogue et 4 hors catalogue (Hades, Lil Bark, Sarah Kerrigan, Xal'atath).
+    const goal = (current: number) => achievement(description, current, 6, 600);
     const fall = (name: string) => achievement(`Avoir participé à la chute de ${name}`, 0, 1, 100);
     const make = (current: number, extra: Achievement[], spawn: BossSpawn = boss, dust = 2200) =>
       makeContext(
@@ -159,36 +159,38 @@ describe('coups au boss', () => {
       );
 
     it('vise la collection quand la carte du boss en cours est la dernière à manquer', () => {
-      // 1 carte du catalogue + 2 cartes de boss déjà reçues : il manque Hades et 4002.
-      const goals = make(3, [fall('Hades')]).achievements;
+      // 1 carte du catalogue + 3 cartes de boss déjà reçues : il manque Hades et 4002.
+      const goals = make(4, [fall('Hades')]).achievements;
       expect(goals.map((g) => [g.name === description, g.bossCard, g.current, g.max])).toEqual([
-        [true, true, 3, 5],
+        [true, true, 4, 6],
         [false, false, 0, 1],
       ]);
       // Deux cartes de boss manquent : un seul coup ne suffit pas.
-      expect(make(2, [fall('Hades')]).achievements.map((g) => g.bossCard)).toEqual([false]);
-      // Le boss en cours ne compte pas pour cette collection (Lil Bark), ou sa carte est déjà là.
+      expect(make(3, [fall('Hades')]).achievements.map((g) => g.bossCard)).toEqual([false]);
+      // Toutes les cartes de boss comptent, Lil Bark comme les autres.
       const bark = { ...boss, name: 'Lil Bark' };
-      expect(make(3, [fall('Lil Bark')], bark).achievements.map((g) => g.name)).toEqual([
-        'Avoir participé à la chute de Lil Bark',
+      expect(make(4, [fall('Lil Bark')], bark).achievements.map((g) => g.bossCard)).toEqual([
+        true,
+        false,
       ]);
-      expect(make(3, []).achievements).toEqual([]);
+      // Le boss en cours n'est pas à recevoir : sa carte est déjà là.
+      expect(make(4, []).achievements).toEqual([]);
       // Rien ne manque hors catalogue : la collection reste visée comme avant.
-      expect(make(4, [fall('Hades')]).achievements.map((g) => g.bossCard)).toEqual([false, false]);
+      expect(make(5, [fall('Hades')]).achievements.map((g) => g.bossCard)).toEqual([false, false]);
     });
 
     it('suit la collection quand plusieurs cartes de boss manquent, sans la promettre', () => {
-      // 1 carte du catalogue + 1 carte de boss reçue : il manque Hades (en cours) et Xal'atath.
+      // 1 carte du catalogue + 2 cartes de boss reçues : il manque Hades (en cours) et Xal'atath.
       const missing = [fall('Hades'), fall("Xal'atath")];
-      const ctx = make(2, missing);
+      const ctx = make(3, missing);
       expect(ctx.achievements[0]).toMatchObject({
         bossCard: true,
         bossCardsMissing: 2,
         bossNames: ['Hades', "Xal'atath"],
-        current: 2,
+        current: 3,
       });
       // Le nombre de cartes de boss qui manquent doit correspondre aux succès « chute » en attente.
-      expect(make(2, [fall('Hades')]).achievements.map((g) => g.bossCard)).toEqual([false]);
+      expect(make(3, [fall('Hades')]).achievements.map((g) => g.bossCard)).toEqual([false]);
 
       const plan = createPlan({
         catalog: makeCatalog(four, { boss }),
@@ -196,7 +198,7 @@ describe('coups au boss', () => {
           balances: { balance: 0, loreDust: 2200, loreFragment: 0, upgradeDust: 0 },
           inventory: Object.fromEntries([owned(four[0]!.id, 0, 1)]),
           boss: { hits: {}, criticalChance: 0 },
-          achievements: [goal(2), ...missing],
+          achievements: [goal(3), ...missing],
         }),
         options: { weights: { loreDust: 0.05 } },
         now: TEST_NOW,
@@ -204,9 +206,9 @@ describe('coups au boss', () => {
       expect(plan.commands).toContain('/taper');
       expect(plan.commands).not.toContain('/création carte:4002');
       expect(plan.achievements.find((a) => a.name === description)).toMatchObject({
-        before: 2,
-        after: 3,
-        max: 5,
+        before: 3,
+        after: 4,
+        max: 6,
       });
       expect(plan.advice).toContain(
         `« ${description} » : encore 1 carte de boss à recevoir (Xal'atath), un boss par mois.`,
@@ -220,11 +222,11 @@ describe('coups au boss', () => {
         makePlayer({
           balances: { balance: 0, loreDust: 500, loreFragment: 0, upgradeDust: 0 },
           inventory: Object.fromEntries(four.map((i) => owned(i.id, 0, 1))),
-          achievements: [goal(4), fall('Hades')],
+          achievements: [goal(5), fall('Hades')],
         }),
       );
       const applied = applyAction(ctx, initialState(ctx), { kind: 'boss' })!;
-      expect(applied.state.achievements).toEqual([5, 1]);
+      expect(applied.state.achievements).toEqual([6, 1]);
       expect(applied.state.achievementPoints).toBe(700);
     });
 
@@ -236,7 +238,7 @@ describe('coups au boss', () => {
             balances: { balance: 0, loreDust: dust, loreFragment: 0, upgradeDust: 0 },
             inventory: Object.fromEntries([owned(four[0]!.id, 0, 1)]),
             boss: { hits: {}, criticalChance: 0 },
-            achievements: [goal(3), fall('Hades')],
+            achievements: [goal(4), fall('Hades')],
           }),
           options: { weights: { loreDust: 0.05 } },
           now: TEST_NOW,
