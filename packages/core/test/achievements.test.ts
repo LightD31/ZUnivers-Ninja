@@ -373,6 +373,7 @@ describe('réputation du Vortex', () => {
           level('Exalté', 'RPZ', 500),
           level('Révéré', 'Les Modos', 300),
           level('Amical', 'RPZ', 50),
+          level('Neutre', 'RPZ', 0),
         ],
       }),
     );
@@ -383,6 +384,10 @@ describe('réputation du Vortex', () => {
       ['Atteindre le niveau Révéré de la réputation RPZ', { faction: 'RPZ', needed: 500 }],
       ['Atteindre le niveau Exalté de la réputation RPZ', { faction: 'RPZ', needed: 21_500 }],
     ]);
+    // Amical (3 000) est déjà dépassé ; Neutre n'est pas un succès dont on connaisse le seuil.
+    expect(ctx(1000).achievements.map((a) => a.name)).toContain(
+      'Atteindre le niveau Amical de la réputation RPZ',
+    );
     // Un niveau déjà atteint n'est plus à viser.
     expect(ctx(25_000).achievements.map((a) => a.reputation?.needed)).toEqual([17_000]);
   });

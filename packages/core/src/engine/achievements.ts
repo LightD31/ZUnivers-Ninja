@@ -83,11 +83,15 @@ const RE_WEEK_CHALLENGES = /^completer tous les defis d'une semaine$/;
 const RE_HOT_WEEK = /^invoquer des cartes pendant une semaine chaude$/;
 const RE_REPUTATION = /^atteindre le niveau (\S+) de la reputation (.+)$/;
 /**
- * Réputation à atteindre pour chaque niveau : le début du niveau, que l'API donne dans les bornes
- * des niveaux (Honoré dès 9 000, Révéré dès 21 000, Exalté dès 42 000). Amical n'y est pas : l'API
- * ne le montre pas, et un joueur qui n'y est pas encore a d'autres priorités.
+ * Réputation à atteindre pour chaque niveau : le début du niveau, d'après les paliers de réputation
+ * du site (Neutre 3 000 points, Amical 6 000, Honoré 12 000, Révéré 21 000 avant Exalté).
  */
-const REPUTATION_LEVELS: Record<string, number> = { honore: 9000, revere: 21000, exalte: 42000 };
+const REPUTATION_LEVELS: Record<string, number> = {
+  amical: 3000,
+  honore: 9000,
+  revere: 21000,
+  exalte: 42000,
+};
 /**
  * Cartes d'une collection classique absentes du catalogue public (les cartes de boss, par exemple) :
  * l'API les compte, mais le planificateur ne peut ni les voir ni les obtenir.
