@@ -108,6 +108,8 @@ export interface Season {
   end: string;
   towerName: string;
   group: string;
+  /** Faction dont ce Vortex fait monter la réputation, quand on la connaît. */
+  reputation?: string | null;
   packId: string;
   floors: TowerFloor[];
 }
@@ -140,8 +142,21 @@ export interface Catalog {
   towers: TowerInfo[];
   /** Tour du prochain Vortex, annoncée par l'API (absente des anciens instantanés). */
   nextTower?: TowerInfo | null;
+  /** Boss en cours (apparu et pas encore mort), absent hors apparition et des anciens instantanés. */
+  boss?: BossSpawn | null;
   /** Semaines chaudes passées que le serveur a notées : l'API ne garde que l'évènement en cours. */
   hotWeeks?: HotWeekLog[];
+}
+
+/** Une apparition de boss : une semaine par mois, à partir du 1ᵉʳ à 21 h. */
+export interface BossSpawn {
+  id: string;
+  name: string;
+  /** Dates AAAA-MM-JJTHH:MM:SS, heure française. */
+  begin: string;
+  end: string;
+  /** Multiplicateur de dégâts global, qui monte avec les coups de tous les joueurs. */
+  multiplier: number;
 }
 
 /** Une semaine chaude déjà vue : sert à déduire l'ordre de la rotation des packs. */
@@ -285,6 +300,10 @@ export interface Player {
    * tenter ensuite. Égal au nombre d'étages : le sommet est atteint.
    */
   tower: { floorsClimbed: number; logCount: number } | null;
+  /** Réputation auprès de chaque faction, par nom de faction. */
+  reputations: Record<string, number>;
+  /** Coups portés aux boss, par apparition, et chance de coup critique (absent sans boss). */
+  boss?: { hits: Record<string, number>; criticalChance: number } | null;
   /**
    * Saisons de Vortex auxquelles le joueur a participé, triées par index : sert à prévoir le groupe
    * des prochains Vortex (l'API ne donne que la saison en cours).

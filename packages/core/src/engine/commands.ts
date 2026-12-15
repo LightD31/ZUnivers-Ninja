@@ -22,13 +22,14 @@ const COMMAND: Record<ActionKind, string> = {
   constellation: 'constellation',
   invoke: 'im',
   ascension: 'as',
+  boss: 'taper',
   evolution: 'évolution',
 };
 
 /**
  * Option nommée de chaque commande Discord : collée telle quelle (`/im évènement:chroma`,
  * `/recyclage carte:1001 + 1002`), une commande remplit directement son option. `/journa`,
- * `/bonus` et `/as` n'en ont pas.
+ * `/bonus`, `/as` et `/taper` n'en ont pas.
  */
 const OPTION: Partial<Record<ActionKind, string>> = {
   invoke: 'évènement',

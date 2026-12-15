@@ -6,18 +6,21 @@ import type { Catalog, ItemOwner, MarketListing, MarketOffer, Player } from './t
 
 /** Données communes à tous les joueurs (cartes, fusions, évènements, Vortex…). */
 export async function fetchRawCatalog(client: ZuClient): Promise<RawCatalog> {
-  const [settings, items, fusions, config, events, season, towers, nextTower] = await Promise.all([
-    client.settings(),
-    client.items(),
-    client.fusions(),
-    client.recycleConfig(),
-    client.events(),
-    client.towerSeason(),
-    client.towers(),
-    // Facultatif : sans elle, l'anticipation prévoit le prochain Vortex d'après l'historique.
-    client.nextTower().catch(() => null),
-  ]);
-  return { settings, items, fusions, config, events, season, towers, nextTower };
+  const [settings, items, fusions, config, events, season, towers, nextTower, bossSpawns] =
+    await Promise.all([
+      client.settings(),
+      client.items(),
+      client.fusions(),
+      client.recycleConfig(),
+      client.events(),
+      client.towerSeason(),
+      client.towers(),
+      // Facultatif : sans elle, l'anticipation prévoit le prochain Vortex d'après l'historique.
+      client.nextTower().catch(() => null),
+      // Facultatif aussi : sans elle, aucun boss n'est proposé.
+      client.bossSpawns().catch(() => null),
+    ]);
+  return { settings, items, fusions, config, events, season, towers, nextTower, bossSpawns };
 }
 
 export async function fetchRawPlayer(client: ZuClient, name: string): Promise<RawPlayer> {
@@ -34,6 +37,7 @@ export async function fetchRawPlayer(client: ZuClient, name: string): Promise<Ra
     achievements,
     corporation,
     premiumLogs,
+    userBoss,
   ] = await Promise.all([
     client.inventory(name),
     client.challenges(name),
@@ -45,6 +49,7 @@ export async function fetchRawPlayer(client: ZuClient, name: string): Promise<Ra
     corporationId ? client.corporation(corporationId) : null,
     // Invocations premium déjà faites : la prochaine est-elle disponible, le premier mois offert ?
     client.invocationLogs(name, PREMIUM_BOOSTER).catch(() => null),
+    client.userBoss(name).catch(() => null),
   ]);
   return {
     user,
@@ -57,6 +62,7 @@ export async function fetchRawPlayer(client: ZuClient, name: string): Promise<Ra
     overview,
     achievements,
     premiumLogs,
+    userBoss,
   };
 }
 
@@ -99,7 +105,7 @@ export async function fetchTradePlayer(client: ZuClient, name: string): Promise<
       inventory,
       challenges: [],
       loot: {},
-      tower: { towerStats: [] },
+      tower: { towerStats: [], reputations: [] },
       evolution: null,
       corporation: null,
     },

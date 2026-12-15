@@ -307,6 +307,103 @@ describe('progression simulée', () => {
     expect(applied.state.achievements).toEqual([100, 1]);
     expect(applied.state.achievementPoints).toBe(230);
   });
+
+  it('compte l’invocation d’une semaine chaude, pas celle d’un évènement ordinaire', () => {
+    const items = [1001, 1002].map((n) => makeItem(n, { packId: `p${n}` }));
+    const event = (id: string, begin: string, packIds?: string[]) => ({
+      id,
+      name: id,
+      packId: 'p1001',
+      packSlug: id,
+      packName: id,
+      ...(packIds ? { packIds } : {}),
+      balanceCost: 100,
+      loreDustCost: 0,
+      oneTime: false,
+      active: true,
+      invokeCount: 5,
+      begin,
+      end: '2026-10-21',
+      itemIds: [],
+    });
+    const make = (e: ReturnType<typeof event>) =>
+      makeContext(
+        makeCatalog(items, { events: [e] }),
+        makePlayer({
+          balances: { balance: 1000, loreDust: 0, loreFragment: 0, upgradeDust: 0 },
+          achievements: [achievement('Invoquer des cartes pendant une semaine chaude', 0, 1, 10)],
+        }),
+      );
+    const invoke = (e: ReturnType<typeof event>) => {
+      const ctx = make(e);
+      expect(ctx.achievements.map((a) => a.counter)).toEqual(['hotWeek']);
+      return applyAction(ctx, initialState(ctx), { kind: 'invoke', booster: `event:${e.id}` });
+    };
+    expect(invoke(event('boat', '2026-10-05', ['p1001', 'p1002']))?.state.achievements).toEqual([
+      1,
+    ]);
+    expect(invoke(event('boat', '2026-09-15'))?.state.achievements).toEqual([1]);
+    expect(invoke(event('autre', '2026-10-03'))?.state.achievements).toEqual([0]);
+  });
+});
+
+describe('réputation du Vortex', () => {
+  const season: Season = {
+    id: 's',
+    index: 1,
+    begin: '2026-10-05',
+    end: '2026-10-19',
+    towerName: 'Ascension de RPZ 2021',
+    group: 'Autres',
+    reputation: 'RPZ',
+    packId: 'pack-rpz',
+    floors: Array.from({ length: 6 }, () => ({ rate: 0.5, drops: [] })),
+  };
+  const level = (name: string, faction: string, score: number) =>
+    achievement(`Atteindre le niveau ${name} de la réputation ${faction}`, 0, 1, score);
+  const ctx = (reputation: number) =>
+    makeContext(
+      makeCatalog([], { season }),
+      makePlayer({
+        balances: { balance: 0, loreDust: 1000, loreFragment: 0, upgradeDust: 0 },
+        tower: { floorsClimbed: 5, logCount: 7 },
+        reputations: { RPZ: reputation, 'Les Modos': 0 },
+        achievements: [
+          level('Révéré', 'RPZ', 300),
+          level('Exalté', 'RPZ', 500),
+          level('Révéré', 'Les Modos', 300),
+          level('Amical', 'RPZ', 50),
+          level('Neutre', 'RPZ', 0),
+        ],
+      }),
+    );
+
+  it('ne vise que la faction du Vortex en cours et les niveaux dont on connaît le seuil', () => {
+    const c = ctx(20_500);
+    expect(c.achievements.map((a) => [a.name, a.reputation])).toEqual([
+      ['Atteindre le niveau Révéré de la réputation RPZ', { faction: 'RPZ', needed: 500 }],
+      ['Atteindre le niveau Exalté de la réputation RPZ', { faction: 'RPZ', needed: 21_500 }],
+    ]);
+    // Amical (3 000) est déjà dépassé ; Neutre n'est pas un succès dont on connaisse le seuil.
+    expect(ctx(1000).achievements.map((a) => a.name)).toContain(
+      'Atteindre le niveau Amical de la réputation RPZ',
+    );
+    // Un niveau déjà atteint n'est plus à viser.
+    expect(ctx(25_000).achievements.map((a) => a.reputation?.needed)).toEqual([17_000]);
+  });
+
+  it('obtient le niveau quand la réputation gagnée en ascension le permet', () => {
+    // Un étage 6 à 50 % : 1 000 × 0,5 + 50 × 0,5 = 525 de réputation en espérance.
+    const c = ctx(20_500);
+    const applied = applyAction(c, initialState(c), { kind: 'ascension' })!;
+    expect(applied.state.reputation).toBe(525);
+    expect(applied.state.achievements).toEqual([1, 0]);
+    expect(applied.state.achievementPoints).toBe(300);
+    // Trop loin : rien n'est gagné, et le succès n'est pas compté.
+    const far = ctx(15_000);
+    const farApplied = applyAction(far, initialState(far), { kind: 'ascension' })!;
+    expect(farApplied.state.achievements).toEqual([0, 0]);
+  });
 });
 
 describe('planification', () => {

@@ -14,6 +14,8 @@ import type {
   ApiSettings,
   ApiTower,
   ApiTowerSeason,
+  ApiBossSpawns,
+  ApiUserBoss,
   ApiUser,
   ApiUserTower,
 } from '../api/schemas';
@@ -22,6 +24,7 @@ import {
   STAR_RARITY,
   cardKey,
   type Achievement,
+  type BossSpawn,
   type Catalog,
   type Challenge,
   type ChallengeAction,
@@ -109,6 +112,7 @@ export function normalizeSeason(raw: ApiTowerSeason | null): Season | null {
     end: raw.endDate.slice(0, 10),
     towerName: raw.tower.name,
     group: raw.tower.group,
+    reputation: raw.tower.reputation?.name ?? null,
     packId: raw.tower.pack.id,
     floors: [...raw.tower.towerFloors]
       .sort((a, b) => a.index - b.index)
@@ -121,6 +125,20 @@ export function normalizeSeason(raw: ApiTowerSeason | null): Season | null {
   };
 }
 
+/** Boss en cours : le dernier à être apparu, s'il est encore actif et vivant. */
+export function normalizeBoss(raw: ApiBossSpawns | null | undefined): BossSpawn | null {
+  const spawn = raw?.findLast((s) => s.isActive && !s.isDead);
+  return spawn
+    ? {
+        id: spawn.id,
+        name: spawn.boss.name,
+        begin: spawn.beginDate.slice(0, 19),
+        end: spawn.endDate.slice(0, 19),
+        multiplier: spawn.multiplier,
+      }
+    : null;
+}
+
 export interface RawCatalog {
   settings: ApiSettings;
   items: ApiItem[];
@@ -131,6 +149,8 @@ export interface RawCatalog {
   towers: ApiTower[];
   /** Facultatif : absent des anciens instantanés. */
   nextTower?: ApiTower | null;
+  /** Facultatif : absent des anciens instantanés. */
+  bossSpawns?: ApiBossSpawns | null;
 }
 
 export function normalizeCatalog(
@@ -176,6 +196,7 @@ export function normalizeCatalog(
     nextTower: raw.nextTower
       ? { name: raw.nextTower.name, group: raw.nextTower.group, packId: raw.nextTower.pack.id }
       : null,
+    boss: normalizeBoss(raw.bossSpawns),
   };
 }
 
@@ -294,6 +315,8 @@ export interface RawPlayer {
   achievements?: ApiAchievementEntry[] | null;
   /** Dernières invocations premium : disponibilité de la prochaine, premier mois offert. */
   premiumLogs?: ApiInventoryLogs | null;
+  /** Facultatif : absent des anciens instantanés. */
+  userBoss?: ApiUserBoss | null;
 }
 
 const FINAL_EVOLUTION_SCORE = 600;
@@ -399,6 +422,13 @@ export function normalizePlayer(raw: RawPlayer, ruleSet = 'NORMAL'): Player {
           logCount: currentTower.towerLogCount,
         }
       : null,
+    boss: raw.userBoss
+      ? {
+          criticalChance: raw.userBoss.criticalChance,
+          hits: Object.fromEntries(raw.userBoss.spawns.map((s) => [s.spawn.id, s.hits])),
+        }
+      : null,
+    reputations: Object.fromEntries(raw.tower.reputations.map((r) => [r.reputation.name, r.value])),
     towerHistory: normalizeTowerHistory(raw.tower),
     evolution:
       evoItems.length > 0

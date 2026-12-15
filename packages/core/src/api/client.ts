@@ -18,6 +18,8 @@ import {
   SettingsSchema,
   TowerSchema,
   TowerSeasonSchema,
+  BossSpawnsSchema,
+  UserBossSchema,
   TowersSchema,
   UserSchema,
   UserTowerSchema,
@@ -161,6 +163,9 @@ export function createClient(options: ClientOptions = {}) {
     towerSeason: () => getOptional('/public/tower/season', TowerSeasonSchema),
     /** Tour du prochain Vortex, annoncée avant son ouverture. */
     nextTower: () => getOptional('/public/tower/next', TowerSchema),
+    /** Apparitions de boss : la dernière est le boss en cours, s'il n'est pas déjà mort. */
+    bossSpawns: () => getOptional('/public/boss/spawns', BossSpawnsSchema),
+    userBoss: (name: string) => getOptional(`/public/boss/${enc(name)}`, UserBossSchema),
     user: (name: string) => get(`/public/user/${enc(name)}`, UserSchema),
     inventory: (name: string) => get(`/public/inventory/${enc(name)}`, InventorySchema),
     /** Dernières cartes reçues d'une invocation (`/im <évènement>`), 50 opérations au plus. */

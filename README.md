@@ -31,10 +31,20 @@ La v2 est une réécriture complète : TypeScript, aucune base de données, une 
   - invocations gratuites : les bons du profil (`/im classique5dorée`, `/im pack10`…) et l'invocation
     premium des abonnés (trois par abonnement, 10 jours d'attente entre deux), faites d'office ;
   - semaines chaudes : les invocations de packs passés annoncées par l'API (`/im zevent`) ;
+  - boss : les coups `/taper` du boss en cours (un par jour à partir de 21 h, cumulables, 100 de
+    poudre), pour les succès qu'ils font avancer (se battre contre un boss, participer à sa chute,
+    dégâts cumulés), et pour la carte du boss, reçue à sa chute dès un seul coup ; les récompenses
+    de classement ne sont pas comptées. Quand la carte du boss est la dernière qui manque à « Toutes
+    les cartes ★★★★ » ou « Toutes les cartes classiques » (celles de Hades, Sarah Kerrigan et
+    Xal'atath comptent, pas celle de Lil Bark), le plan forge les cartes du catalogue qui manquent
+    puis tape le boss. S'il manque plusieurs cartes de boss, le coup fait avancer la collection et
+    le plan dit lesquelles restent à recevoir (un boss par mois), sans forger d'avance ;
   - défis de la semaine, avec leurs points de classement ;
   - mode Hardcore : aucun conseil quand aucune saison n'est en cours ;
   - succès : collections (toutes les cartes d'une rareté, d'un pack, toutes les constellations…)
-    et compteurs (recyclages, fusions, défis terminés, ascension du Vortex en cours).
+    et compteurs (recyclages, fusions, défis terminés, ascension du Vortex en cours, invocation d'une
+    semaine chaude) ; les niveaux de réputation Honoré, Révéré et Exalté du Vortex en cours sont
+    visés quand les ascensions restantes suffisent à les atteindre.
 - **Interface web** :
   - le plan pas à pas, avec la commande prête à copier et les visuels des cartes ;
   - l'évolution des monnaies et de la collection, les défis, les succès et l'état du Vortex ;

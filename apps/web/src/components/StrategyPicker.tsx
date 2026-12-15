@@ -19,6 +19,7 @@ const ACTION_LABEL: Record<OptionalAction, string> = {
   constellation: 'Constellation',
   invoke: 'Invocation',
   ascension: 'Ascension',
+  boss: 'Boss',
   evolution: 'Évolution',
 };
 

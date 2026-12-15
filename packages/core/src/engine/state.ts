@@ -1,4 +1,5 @@
-import { CONSTELLATION_POINTS_FACTOR, PITY_CARDS } from '../rules/constants';
+import { BOSS_ATTACK_COST, CONSTELLATION_POINTS_FACTOR, PITY_CARDS } from '../rules/constants';
+import { bossAttacksLeft } from '../rules/boss';
 import { ascensionCredits, gameClock } from '../rules/time';
 import {
   CURRENCIES,
@@ -35,6 +36,12 @@ export interface State {
   weeklyDone: boolean;
   dailiesSinceWeekly: number;
   ascensionsLeft: number;
+  /** Coups encore possibles contre le boss en cours. */
+  bossAttacksLeft: number;
+  /** Dégâts infligés aux boss en espérance depuis le début du plan. */
+  bossDamage: number;
+  /** Réputation gagnée en espérance dans le Vortex en cours, depuis le début du plan. */
+  reputation: number;
   /**
    * Étages du Vortex gravis : `tower[f]` est la probabilité d'en avoir gravi `f` (c'est aussi
    * l'index de l'étage à tenter), le dernier indice est le sommet. Vide sans Vortex en cours.
@@ -150,6 +157,9 @@ export function initialState(ctx: Context): State {
     weeklyDone: (todayLoot?.weekly ?? 0) > 0,
     dailiesSinceWeekly,
     ascensionsLeft: Math.max(0, credits - tower.logCount),
+    bossAttacksLeft: bossAttacksLeft(catalog.boss, player, now),
+    bossDamage: 0,
+    reputation: 0,
     tower: towerDist,
     evolutionIndex,
     eventInvocations: {},
@@ -222,6 +232,38 @@ export function progressAchievements(
 ): void {
   ctx.achievements.forEach((goal, index) => {
     if (goal.counter === counter) advanceAchievement(ctx, state, index, amount);
+  });
+}
+
+/**
+ * Carte du boss en cours, pour les collections qui l'attendent (`bossCard`) : `got` une fois reçue
+ * (le succès de sa chute est obtenu), `obtainable` si un coup est possible, sinon `blocked`.
+ */
+export function bossCardStatus(ctx: Context, state: State): 'got' | 'obtainable' | 'blocked' {
+  const fall = ctx.achievements.findIndex((g) => g.counter === 'bossFall');
+  if (fall < 0) return 'blocked';
+  if (state.achievements[fall]! >= ctx.achievements[fall]!.max) return 'got';
+  return state.bossAttacksLeft > 0 && state.balances.loreDust >= BOSS_ATTACK_COST
+    ? 'obtainable'
+    : 'blocked';
+}
+
+/** La carte du boss est reçue : les collections qui n'attendaient plus qu'elle avancent. */
+export function gainBossCard(ctx: Context, state: State): void {
+  ctx.achievements.forEach((goal, index) => {
+    if (goal.bossCard) advanceAchievement(ctx, state, index, 1);
+  });
+}
+
+/** Ajoute la réputation gagnée en ascension : un niveau est atteint quand l'espérance le dépasse. */
+export function gainReputation(ctx: Context, state: State, amount: number): void {
+  state.reputation += amount;
+  ctx.achievements.forEach((goal, index) => {
+    const target = goal.reputation;
+    if (!target) return;
+    // Le Vortex d'une autre faction (période à venir simulée) ne fait pas monter celle-ci.
+    if (target.faction === ctx.catalog.season?.reputation && state.reputation >= target.needed)
+      advanceAchievement(ctx, state, index, 1);
   });
 }
 
