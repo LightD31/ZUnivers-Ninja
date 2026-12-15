@@ -32,6 +32,7 @@ import {
   fork,
   getCard,
   pay,
+  gainReputation,
   progressAchievements,
   progressChallenges,
   putCard,
@@ -312,7 +313,7 @@ function applyInner(ctx: Context, s0: State, action: Action): Result {
       if (!allow.ascension || !season || !ctx.features.has(FEATURE.tower)) return null;
       if (s0.ascensionsLeft <= 0 || s0.balances.loreDust < ASCENSION_COST) return null;
       if (summitChance(s0) >= 1 - SUMMIT_EPSILON) return null;
-      const { ev, successRate, newCards, next } = ascensionEV(ctx, s0);
+      const { ev, successRate, newCards, reputation, next } = ascensionEV(ctx, s0);
       const s = fork(s0);
       s.balances.loreDust -= ASCENSION_COST;
       s.ascensionsLeft -= 1;
@@ -321,6 +322,7 @@ function applyInner(ctx: Context, s0: State, action: Action): Result {
       s.expectedNewCards += newCards;
       progressChallenges(ctx, s, 'ascension', 1);
       progressAchievements(ctx, s, 'ascension', 1);
+      gainReputation(ctx, s, reputation);
       return { state: s, touched: [], ev, note: ascensionNote(s0, successRate) };
     }
 

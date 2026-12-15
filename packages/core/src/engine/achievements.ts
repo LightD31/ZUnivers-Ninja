@@ -12,10 +12,10 @@ import {
 /**
  * Actions comptées par les succès à compteur (« Recycler 100 cartes »…). `challenge` compte les
  * défis terminés, `weekChallenges` les semaines dont tous les défis sont terminés, `hotWeek` les
- * invocations d'une semaine chaude.
+ * invocations d'une semaine chaude, `reputation` la réputation gagnée en ascension.
  */
 export type AchievementCounter =
-  'recycle' | 'fusion' | 'ascension' | 'challenge' | 'weekChallenges' | 'hotWeek';
+  'recycle' | 'fusion' | 'ascension' | 'challenge' | 'weekChallenges' | 'hotWeek' | 'reputation';
 
 export interface GoalCard {
   itemId: string;
@@ -37,6 +37,8 @@ export interface AchievementGoal {
   /** Les cartes doivent avoir leur constellation au niveau maximal. */
   constellation: boolean;
   counter: AchievementCounter | null;
+  /** Faction et réputation à gagner dans son Vortex pour atteindre le niveau visé. */
+  reputation: { faction: string; needed: number } | null;
 }
 
 const normalize = (text: string) =>
@@ -79,6 +81,13 @@ const RE_FUSION_COUNT = /^faire (une|[\d ]+) fusions? de cartes/;
 const RE_CHALLENGES = /^completer (un|[\d ]+) defis?$/;
 const RE_WEEK_CHALLENGES = /^completer tous les defis d'une semaine$/;
 const RE_HOT_WEEK = /^invoquer des cartes pendant une semaine chaude$/;
+const RE_REPUTATION = /^atteindre le niveau (\S+) de la reputation (.+)$/;
+/**
+ * Réputation à atteindre pour chaque niveau : le début du niveau, que l'API donne dans les bornes
+ * des niveaux (Honoré dès 9 000, Révéré dès 21 000, Exalté dès 42 000). Amical n'y est pas : l'API
+ * ne le montre pas, et un joueur qui n'y est pas encore a d'autres priorités.
+ */
+const REPUTATION_LEVELS: Record<string, number> = { honore: 9000, revere: 21000, exalte: 42000 };
 /**
  * Cartes d'une collection classique absentes du catalogue public (les cartes de boss, par exemple) :
  * l'API les compte, mais le planificateur ne peut ni les voir ni les obtenir.
@@ -176,7 +185,24 @@ function resolveAchievement(
 ): AchievementGoal | null {
   if (achievement.current >= achievement.max) return null;
   const description = normalize(achievement.description);
-  const base = { ...achievement, constellation: false, cards: null, counter: null };
+  const base = {
+    ...achievement,
+    constellation: false,
+    cards: null,
+    counter: null,
+    reputation: null,
+  };
+
+  // « Atteindre le niveau Exalté de la réputation RPZ » : seul le Vortex en cours peut la faire monter.
+  const reputation = RE_REPUTATION.exec(description);
+  if (reputation) {
+    const threshold = REPUTATION_LEVELS[reputation[1]!];
+    const faction = catalog.season?.reputation;
+    if (threshold === undefined || !faction || normalize(faction) !== reputation[2]) return null;
+    const needed = threshold - (player.reputations[faction] ?? 0);
+    if (needed <= 0) return null;
+    return { ...base, counter: 'reputation', max: 1, current: 0, reputation: { faction, needed } };
+  }
 
   const counter = goalCounter(catalog, description);
   if (counter) {

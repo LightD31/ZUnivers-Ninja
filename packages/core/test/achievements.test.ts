@@ -347,6 +347,60 @@ describe('progression simulée', () => {
   });
 });
 
+describe('réputation du Vortex', () => {
+  const season: Season = {
+    id: 's',
+    index: 1,
+    begin: '2026-10-05',
+    end: '2026-10-19',
+    towerName: 'Ascension de RPZ 2021',
+    group: 'Autres',
+    reputation: 'RPZ',
+    packId: 'pack-rpz',
+    floors: Array.from({ length: 6 }, () => ({ rate: 0.5, drops: [] })),
+  };
+  const level = (name: string, faction: string, score: number) =>
+    achievement(`Atteindre le niveau ${name} de la réputation ${faction}`, 0, 1, score);
+  const ctx = (reputation: number) =>
+    makeContext(
+      makeCatalog([], { season }),
+      makePlayer({
+        balances: { balance: 0, loreDust: 1000, loreFragment: 0, upgradeDust: 0 },
+        tower: { floorsClimbed: 5, logCount: 7 },
+        reputations: { RPZ: reputation, 'Les Modos': 0 },
+        achievements: [
+          level('Révéré', 'RPZ', 300),
+          level('Exalté', 'RPZ', 500),
+          level('Révéré', 'Les Modos', 300),
+          level('Amical', 'RPZ', 50),
+        ],
+      }),
+    );
+
+  it('ne vise que la faction du Vortex en cours et les niveaux dont on connaît le seuil', () => {
+    const c = ctx(20_500);
+    expect(c.achievements.map((a) => [a.name, a.reputation])).toEqual([
+      ['Atteindre le niveau Révéré de la réputation RPZ', { faction: 'RPZ', needed: 500 }],
+      ['Atteindre le niveau Exalté de la réputation RPZ', { faction: 'RPZ', needed: 21_500 }],
+    ]);
+    // Un niveau déjà atteint n'est plus à viser.
+    expect(ctx(25_000).achievements.map((a) => a.reputation?.needed)).toEqual([17_000]);
+  });
+
+  it('obtient le niveau quand la réputation gagnée en ascension le permet', () => {
+    // Un étage 6 à 50 % : 1 000 × 0,5 + 50 × 0,5 = 525 de réputation en espérance.
+    const c = ctx(20_500);
+    const applied = applyAction(c, initialState(c), { kind: 'ascension' })!;
+    expect(applied.state.reputation).toBe(525);
+    expect(applied.state.achievements).toEqual([1, 0]);
+    expect(applied.state.achievementPoints).toBe(300);
+    // Trop loin : rien n'est gagné, et le succès n'est pas compté.
+    const far = ctx(15_000);
+    const farApplied = applyAction(far, initialState(far), { kind: 'ascension' })!;
+    expect(farApplied.state.achievements).toEqual([0, 0]);
+  });
+});
+
 describe('planification', () => {
   const items = [1001, 1002, 1003].map((n) => makeItem(n, { goldable: false }));
   const player = (achievements: Achievement[]) =>

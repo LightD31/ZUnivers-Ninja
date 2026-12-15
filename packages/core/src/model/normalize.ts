@@ -109,6 +109,7 @@ export function normalizeSeason(raw: ApiTowerSeason | null): Season | null {
     end: raw.endDate.slice(0, 10),
     towerName: raw.tower.name,
     group: raw.tower.group,
+    reputation: raw.tower.reputation?.name ?? null,
     packId: raw.tower.pack.id,
     floors: [...raw.tower.towerFloors]
       .sort((a, b) => a.index - b.index)
@@ -399,6 +400,7 @@ export function normalizePlayer(raw: RawPlayer, ruleSet = 'NORMAL'): Player {
           logCount: currentTower.towerLogCount,
         }
       : null,
+    reputations: Object.fromEntries(raw.tower.reputations.map((r) => [r.reputation.name, r.value])),
     towerHistory: normalizeTowerHistory(raw.tower),
     evolution:
       evoItems.length > 0

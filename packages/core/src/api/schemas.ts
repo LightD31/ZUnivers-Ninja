@@ -91,6 +91,8 @@ export const TowerSchema = z.looseObject({
   name: z.string(),
   group: z.string().default(''),
   imageUrl: z.string().nullish(),
+  /** Faction dont la réputation monte avec les tentatives de ce Vortex. */
+  reputation: z.looseObject({ name: z.string() }).nullish(),
   pack: PackSchema,
   towerFloors: z
     .array(
@@ -211,6 +213,10 @@ export const LootSchema = z.record(
 export type ApiLoot = z.infer<typeof LootSchema>;
 
 export const UserTowerSchema = z.looseObject({
+  /** Réputation du joueur auprès de chaque faction (une par Vortex). */
+  reputations: z
+    .array(z.looseObject({ reputation: z.looseObject({ name: z.string() }), value: num }))
+    .default([]),
   towerStats: z
     .array(
       z.looseObject({

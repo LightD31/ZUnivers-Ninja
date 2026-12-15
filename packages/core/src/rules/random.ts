@@ -781,11 +781,11 @@ export function releaseExpectedLevels(ctx: Context, state: State, item: Item, sh
 export function ascensionEV(
   ctx: Context,
   state: State,
-): { ev: number; successRate: number; newCards: number; next: number[] } {
+): { ev: number; successRate: number; newCards: number; reputation: number; next: number[] } {
   const season = ctx.catalog.season;
   const dist = state.tower;
   const top = season ? Math.min(season.floors.length, dist.length - 1) : -1;
-  if (!season || top <= 0) return { ev: 0, successRate: 0, newCards: 0, next: dist };
+  if (!season || top <= 0) return { ev: 0, successRate: 0, newCards: 0, reputation: 0, next: dist };
   const pool = getPool(ctx, season.packId, false);
   const poolKey = `${season.packId}|false`;
   const { weights, reputationWeight: rep } = ctx.options;
@@ -795,6 +795,7 @@ export function ascensionEV(
   let ev = dist[top]! * ASCENSION_COST * weights.loreDust;
   let success = 0;
   let newCards = 0;
+  let gained = 0;
   for (let floorIndex = 0; floorIndex < top; floorIndex++) {
     const p = dist[floorIndex]!;
     const floor = season.floors[floorIndex];
@@ -818,11 +819,22 @@ export function ascensionEV(
       (floorIndex === top - 1 ? REPUTATION_TOP_FLOOR : REPUTATION_SUCCESS) +
       (floorIndex === 0 ? REPUTATION_NO_FLOOR : 0);
     ev += p * (floor.rate * (reward + reputation * rep) + (1 - floor.rate) * failure);
+    // La réputation réellement gagnée : la perte évitée d'une saison sans étage n'en fait pas partie.
+    gained +=
+      p *
+      (floor.rate * (floorIndex === top - 1 ? REPUTATION_TOP_FLOOR : REPUTATION_SUCCESS) +
+        (1 - floor.rate) * REPUTATION_ATTEMPT);
     success += p * floor.rate;
     newCards += p * floor.rate * pFreshReward;
     next[floorIndex] = next[floorIndex]! + p * (1 - floor.rate);
     next[floorIndex + 1] = next[floorIndex + 1]! + p * floor.rate;
   }
   const attempted = 1 - dist[top]!;
-  return { ev, successRate: attempted > 0 ? success / attempted : 0, newCards, next };
+  return {
+    ev,
+    successRate: attempted > 0 ? success / attempted : 0,
+    newCards,
+    reputation: gained,
+    next,
+  };
 }

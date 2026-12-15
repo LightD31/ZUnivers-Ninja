@@ -35,6 +35,8 @@ export interface State {
   weeklyDone: boolean;
   dailiesSinceWeekly: number;
   ascensionsLeft: number;
+  /** Réputation gagnée en espérance dans le Vortex en cours, depuis le début du plan. */
+  reputation: number;
   /**
    * Étages du Vortex gravis : `tower[f]` est la probabilité d'en avoir gravi `f` (c'est aussi
    * l'index de l'étage à tenter), le dernier indice est le sommet. Vide sans Vortex en cours.
@@ -150,6 +152,7 @@ export function initialState(ctx: Context): State {
     weeklyDone: (todayLoot?.weekly ?? 0) > 0,
     dailiesSinceWeekly,
     ascensionsLeft: Math.max(0, credits - tower.logCount),
+    reputation: 0,
     tower: towerDist,
     evolutionIndex,
     eventInvocations: {},
@@ -222,6 +225,18 @@ export function progressAchievements(
 ): void {
   ctx.achievements.forEach((goal, index) => {
     if (goal.counter === counter) advanceAchievement(ctx, state, index, amount);
+  });
+}
+
+/** Ajoute la réputation gagnée en ascension : un niveau est atteint quand l'espérance le dépasse. */
+export function gainReputation(ctx: Context, state: State, amount: number): void {
+  state.reputation += amount;
+  ctx.achievements.forEach((goal, index) => {
+    const target = goal.reputation;
+    if (!target) return;
+    // Le Vortex d'une autre faction (période à venir simulée) ne fait pas monter celle-ci.
+    if (target.faction === ctx.catalog.season?.reputation && state.reputation >= target.needed)
+      advanceAchievement(ctx, state, index, 1);
   });
 }
 

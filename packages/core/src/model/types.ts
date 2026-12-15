@@ -108,6 +108,8 @@ export interface Season {
   end: string;
   towerName: string;
   group: string;
+  /** Faction dont ce Vortex fait monter la réputation, quand on la connaît. */
+  reputation?: string | null;
   packId: string;
   floors: TowerFloor[];
 }
@@ -285,6 +287,8 @@ export interface Player {
    * tenter ensuite. Égal au nombre d'étages : le sommet est atteint.
    */
   tower: { floorsClimbed: number; logCount: number } | null;
+  /** Réputation auprès de chaque faction, par nom de faction. */
+  reputations: Record<string, number>;
   /**
    * Saisons de Vortex auxquelles le joueur a participé, triées par index : sert à prévoir le groupe
    * des prochains Vortex (l'API ne donne que la saison en cours).

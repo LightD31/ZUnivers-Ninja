@@ -99,7 +99,7 @@ export async function fetchTradePlayer(client: ZuClient, name: string): Promise<
       inventory,
       challenges: [],
       loot: {},
-      tower: { towerStats: [] },
+      tower: { towerStats: [], reputations: [] },
       evolution: null,
       corporation: null,
     },
