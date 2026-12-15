@@ -35,8 +35,8 @@ La v2 est une réécriture complète : TypeScript, aucune base de données, une 
     poudre), pour les succès qu'ils font avancer (se battre contre un boss, participer à sa chute,
     dégâts cumulés), et pour la carte du boss, reçue à sa chute dès un seul coup ; les récompenses
     de classement ne sont pas comptées. Quand la carte du boss est la dernière qui manque à « Toutes
-    les cartes ★★★★ » ou « Toutes les cartes classiques » (celles de Hades, Sarah Kerrigan et
-    Xal'atath comptent, pas celle de Lil Bark), le plan forge les cartes du catalogue qui manquent
+    les cartes ★★★★ » ou « Toutes les cartes classiques » (les cartes des quatre boss comptent), le
+    plan forge les cartes du catalogue qui manquent
     puis tape le boss. S'il manque plusieurs cartes de boss, le coup fait avancer la collection et
     le plan dit lesquelles restent à recevoir (un boss par mois), sans forger d'avance ;
   - défis de la semaine, avec leurs points de classement ;

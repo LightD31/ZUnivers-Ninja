@@ -120,12 +120,6 @@ const REPUTATION_LEVELS: Record<string, number> = {
  * l'API les compte, mais le planificateur ne peut ni les voir ni les obtenir.
  */
 const OUTSIDE_CATALOG_MAX = 5;
-/**
- * Boss dont la carte compte pour les collections classiques (Obtenir toutes les cartes ★★★★,
- * classiques…) : vérifié le 15/12/2026 sur 60 joueurs, la progression de l'API monte d'un cran pour
- * Hades, Sarah Kerrigan et Xal'atath, pas pour Lil Bark. Les autres boss sont inconnus.
- */
-const COLLECTION_BOSSES = new Set(['hades', 'sarah kerrigan', "xal'atath"]);
 
 /** Cartes visées par un succès de collection, d'après sa description. */
 function goalCards(catalog: Catalog, items: Item[], description: string): GoalCard[] | null {
@@ -296,8 +290,11 @@ function resolveAchievement(
 /**
  * Boss dont la carte manque à cette collection, si le boss en cours en fait partie : il faut que sa
  * carte compte pour elle (toutes les ★★★★ ou toutes les classiques, pas les dorées) et que le
- * joueur ne l'ait pas encore (son succès « chute » n'est pas obtenu). Les autres sont ceux de la
- * même liste dont le succès « chute » manque aussi. `null` si le boss en cours ne donne rien.
+ * joueur ne l'ait pas encore (son succès « chute » n'est pas obtenu). Les autres sont les boss dont
+ * le succès « chute » manque aussi. Les cartes de boss comptent toutes pour ces collections (vérifié
+ * le 15/12/2026, Lil Bark compris) : si un boss futur faisait exception, le nombre de cartes qui
+ * manquent ne correspondrait plus à ces succès, et le succès ne serait pas visé (`resolveAchievement`).
+ * `null` si le boss en cours ne donne rien.
  */
 function missingBossCards(catalog: Catalog, player: Player, description: string): string[] | null {
   const boss = catalog.boss;
@@ -307,8 +304,7 @@ function missingBossCards(catalog: Catalog, player: Player, description: string)
   const names = player.achievements
     .filter((a) => a.current < a.max)
     .flatMap((a) => {
-      const name = RE_BOSS_FALL.exec(normalize(a.description))?.[1];
-      return name && COLLECTION_BOSSES.has(name)
+      return RE_BOSS_FALL.test(normalize(a.description))
         ? [a.description.replace(/^.*chute de /i, '')]
         : [];
     });
