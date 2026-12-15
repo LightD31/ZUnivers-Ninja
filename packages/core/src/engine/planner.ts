@@ -426,6 +426,7 @@ function adjusted(
     }
     for (const [index, count] of progress ?? []) {
       const goal = ctx.achievements[index]!;
+      if (goal.bossCardsMissing > 1) continue;
       const boss = goal.bossCard && bossCardStatus(ctx, state) === 'obtainable' ? 1 : 0;
       if (state.achievements[index]! + count >= goal.max - boss)
         delta += goal.score + goal.rewardLoreDust * ctx.options.weights.loreDust;
@@ -443,6 +444,8 @@ function nearAchievements(ctx: Context, state: State): Set<number> {
   const boss = bossCardStatus(ctx, state) === 'obtainable' ? 1 : 0;
   ctx.achievements.forEach((goal, index) => {
     // La carte du boss en cours se prend d'un coup : elle ne compte pas parmi les cartes à forger.
+    // Plusieurs cartes de boss à recevoir : le succès ne s'obtiendra pas avec ce plan.
+    if (goal.bossCardsMissing > 1) return;
     const missing = goal.max - state.achievements[index]! - (goal.bossCard ? boss : 0);
     if (goal.cards && !goal.constellation && missing > 0 && missing <= ACHIEVEMENT_MISSING_MAX)
       near.add(index);
@@ -748,7 +751,7 @@ export function candidates(ctx: Context, state: State, affordableOnly = true): C
     // suit, ou la chaîne ne mène à rien (voir `bossCardStatus`).
     if (c.completes !== undefined && ctx.achievements[c.completes]?.bossCard) {
       const status = bossCardStatus(ctx, state);
-      if (status === 'blocked') continue;
+      if (status === 'blocked' || ctx.achievements[c.completes]!.bossCardsMissing > 1) continue;
       if (status === 'obtainable') {
         const price = addCost(c.price, 'loreDust', BOSS_ATTACK_COST);
         c = {

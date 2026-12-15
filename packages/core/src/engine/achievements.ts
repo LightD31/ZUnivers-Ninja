@@ -52,10 +52,13 @@ export interface AchievementGoal {
   /** Faction et réputation à gagner dans son Vortex pour atteindre le niveau visé. */
   reputation: { faction: string; needed: number } | null;
   /**
-   * Collection classique à laquelle il ne manque, hors catalogue, que la carte du boss en cours :
-   * un coup `/taper` la donne (voir `bossCardStatus`).
+   * Collection classique à laquelle il manque, hors catalogue, des cartes de boss dont celle du
+   * boss en cours : un coup `/taper` la donne (voir `bossCardStatus`).
    */
   bossCard: boolean;
+  /** Cartes de boss qui manquent à cette collection, et leurs boss (un par mois, le 1ᵉʳ à 21 h). */
+  bossCardsMissing: number;
+  bossNames: string[];
 }
 
 const normalize = (text: string) =>
@@ -229,6 +232,8 @@ function resolveAchievement(
     counter: null,
     reputation: null,
     bossCard: false,
+    bossCardsMissing: 0,
+    bossNames: [] as string[],
   };
 
   // « Atteindre le niveau Exalté de la réputation RPZ » : seul le Vortex en cours peut la faire monter.
@@ -272,26 +277,40 @@ function resolveAchievement(
   const owned = achievement.current - met;
   if (outside < 0 || outside > allowed || owned < 0 || owned > outside) return null;
   if (owned === outside) return { ...base, cards, constellation, current: met + outside };
-  // Il manque une carte hors catalogue : un seul coup au boss en cours la donne, s'il compte ici.
-  if (outside - owned === 1 && bossCardPending(catalog, player, description))
-    return { ...base, cards, constellation, current: met + owned, bossCard: true };
+  // Il manque des cartes hors catalogue : celles de boss que le joueur n'a pas encore. Le boss en
+  // cours donne la sienne d'un coup ; les autres demandent un boss de plus, un par mois.
+  const bossNames = missingBossCards(catalog, player, description);
+  if (bossNames && bossNames.length === outside - owned)
+    return {
+      ...base,
+      cards,
+      constellation,
+      current: met + owned,
+      bossCard: true,
+      bossCardsMissing: bossNames.length,
+      bossNames,
+    };
   return null;
 }
 
 /**
- * Le boss en cours donne-t-il la dernière carte hors catalogue de cette collection ? Il faut que sa
+ * Boss dont la carte manque à cette collection, si le boss en cours en fait partie : il faut que sa
  * carte compte pour elle (toutes les ★★★★ ou toutes les classiques, pas les dorées) et que le
- * joueur ne l'ait pas encore : son succès « chute » n'est pas obtenu.
+ * joueur ne l'ait pas encore (son succès « chute » n'est pas obtenu). Les autres sont ceux de la
+ * même liste dont le succès « chute » manque aussi. `null` si le boss en cours ne donne rien.
  */
-function bossCardPending(catalog: Catalog, player: Player, description: string): boolean {
+function missingBossCards(catalog: Catalog, player: Player, description: string): string[] | null {
   const boss = catalog.boss;
   const classic = RE_CLASSIC.exec(description);
   if (!boss || !classic || classic[2] || (classic[1] && classic[1].length !== BOSS_CARD_RARITY))
-    return false;
-  const name = normalize(boss.name);
-  if (!COLLECTION_BOSSES.has(name)) return false;
-  return player.achievements.some(
-    (a) =>
-      a.current < a.max && normalize(a.description) === `avoir participe a la chute de ${name}`,
-  );
+    return null;
+  const names = player.achievements
+    .filter((a) => a.current < a.max)
+    .flatMap((a) => {
+      const name = RE_BOSS_FALL.exec(normalize(a.description))?.[1];
+      return name && COLLECTION_BOSSES.has(name)
+        ? [a.description.replace(/^.*chute de /i, '')]
+        : [];
+    });
+  return names.some((n) => normalize(n) === normalize(boss.name)) ? names : null;
 }

@@ -177,6 +177,42 @@ describe('coups au boss', () => {
       expect(make(4, [fall('Hades')]).achievements.map((g) => g.bossCard)).toEqual([false, false]);
     });
 
+    it('suit la collection quand plusieurs cartes de boss manquent, sans la promettre', () => {
+      // 1 carte du catalogue + 1 carte de boss reçue : il manque Hades (en cours) et Xal'atath.
+      const missing = [fall('Hades'), fall("Xal'atath")];
+      const ctx = make(2, missing);
+      expect(ctx.achievements[0]).toMatchObject({
+        bossCard: true,
+        bossCardsMissing: 2,
+        bossNames: ['Hades', "Xal'atath"],
+        current: 2,
+      });
+      // Le nombre de cartes de boss qui manquent doit correspondre aux succès « chute » en attente.
+      expect(make(2, [fall('Hades')]).achievements.map((g) => g.bossCard)).toEqual([false]);
+
+      const plan = createPlan({
+        catalog: makeCatalog(four, { boss }),
+        player: makePlayer({
+          balances: { balance: 0, loreDust: 2200, loreFragment: 0, upgradeDust: 0 },
+          inventory: Object.fromEntries([owned(four[0]!.id, 0, 1)]),
+          boss: { hits: {}, criticalChance: 0 },
+          achievements: [goal(2), ...missing],
+        }),
+        options: { weights: { loreDust: 0.05 } },
+        now: TEST_NOW,
+      });
+      expect(plan.commands).toContain('/taper');
+      expect(plan.commands).not.toContain('/création carte:4002');
+      expect(plan.achievements.find((a) => a.name === description)).toMatchObject({
+        before: 2,
+        after: 3,
+        max: 5,
+      });
+      expect(plan.advice).toContain(
+        `« ${description} » : encore 1 carte de boss à recevoir (Xal'atath), un boss par mois.`,
+      );
+    });
+
     it('termine la collection avec le coup au boss', () => {
       // La carte 4002 est déjà là : il ne manque que celle du boss.
       const ctx = makeContext(

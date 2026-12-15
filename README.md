@@ -37,7 +37,8 @@ La v2 est une réécriture complète : TypeScript, aucune base de données, une 
     de classement ne sont pas comptées. Quand la carte du boss est la dernière qui manque à « Toutes
     les cartes ★★★★ » ou « Toutes les cartes classiques » (celles de Hades, Sarah Kerrigan et
     Xal'atath comptent, pas celle de Lil Bark), le plan forge les cartes du catalogue qui manquent
-    puis tape le boss ;
+    puis tape le boss. S'il manque plusieurs cartes de boss, le coup fait avancer la collection et
+    le plan dit lesquelles restent à recevoir (un boss par mois), sans forger d'avance ;
   - défis de la semaine, avec leurs points de classement ;
   - mode Hardcore : aucun conseil quand aucune saison n'est en cours ;
   - succès : collections (toutes les cartes d'une rareté, d'un pack, toutes les constellations…)

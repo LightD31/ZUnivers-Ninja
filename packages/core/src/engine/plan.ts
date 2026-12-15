@@ -34,6 +34,7 @@ import {
 import { horizonReserves, withHorizon, type HorizonReserve } from './horizon';
 import { nodeSteps, regroup, search, withDuplicateValue, type Step } from './planner';
 import {
+  bossCardStatus,
   expectedFloors,
   getCard,
   initialState,
@@ -585,6 +586,21 @@ function buildAdvice(ctx: Context, before: State, after: State, invokes: boolean
       `${after.ascensionsLeft} ascension(s) disponible(s) non conseillée(s) (poudre insuffisante ou peu rentable). Elles restent cumulables jusqu'au ${frDate(ctx.catalog.season.end)}.`,
     );
   }
+
+  // Collections qui attendent des cartes de boss : un boss par mois, dont la carte du boss en cours
+  // si le plan le tape.
+  const boss = ctx.catalog.boss;
+  const sameBoss = (name: string) =>
+    !!boss && name.replace(/’/g, "'").toLowerCase() === boss.name.replace(/’/g, "'").toLowerCase();
+  ctx.achievements.forEach((goal, i) => {
+    if (!goal.bossCard || (after.achievements[i] ?? 0) >= goal.max) return;
+    const got = bossCardStatus(ctx, after) === 'got';
+    const left = goal.bossNames.filter((name) => !(got && sameBoss(name)));
+    if (left.length > 0)
+      advice.push(
+        `« ${goal.name} » : encore ${left.length} carte${left.length > 1 ? 's' : ''} de boss à recevoir (${left.join(', ')}), un boss par mois.`,
+      );
+  });
 
   if (ctx.features.has(FEATURE.subscription)) advice.push(...subscriptionAdvice(ctx, before));
 
