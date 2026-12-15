@@ -22,6 +22,15 @@ export const ASCENSION_FAIL_CRYSTALS = 4;
 export const ASCENSIONS_PER_DAY = 2;
 export const ASCENSION_CREDIT_HOUR = 12;
 
+/**
+ * /taper : un coup par jour entre 21 h et minuit, cumulable, pour 100 de poudre (source : /boss).
+ * Le boss choisit sa défense au hasard : efficace 70 à 100 de dégâts, neutre 30 à 70, inefficace
+ * 1 à 30, soit 50 en moyenne, multipliés par le multiplicateur global du boss.
+ */
+export const BOSS_ATTACK_COST = 100;
+export const BOSS_BASE_DAMAGE = 50;
+export const BOSS_ATTACK_HOUR = 21;
+
 /** Une saison de Vortex dure deux semaines, du lundi au lundi (source : /public/tower/season). */
 export const SEASON_DAYS = 14;
 
@@ -150,4 +159,5 @@ export const FEATURE = {
   corporation: 'CORPORATION',
   subscription: 'SUBSCRIPTION',
   trade: 'TRADE',
+  boss: 'BOSS',
 } as const;

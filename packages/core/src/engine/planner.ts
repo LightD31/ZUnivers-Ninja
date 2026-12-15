@@ -1,4 +1,9 @@
-import { ASCENSION_COST, CONSTELLATION_UPGRADE_DUST, FEATURE } from '../rules/constants';
+import {
+  ASCENSION_COST,
+  BOSS_ATTACK_COST,
+  CONSTELLATION_UPGRADE_DUST,
+  FEATURE,
+} from '../rules/constants';
 import {
   ascensionEV,
   boosterOptions,
@@ -321,6 +326,7 @@ function allowed(ctx: Context) {
     constellation: wanted.constellation && has(FEATURE.upgrade),
     invoke: wanted.invoke,
     ascension: wanted.ascension && has(FEATURE.tower),
+    boss: wanted.boss && has(FEATURE.boss),
     evolution: wanted.evolution && has(FEATURE.evolution),
   };
 }
@@ -828,6 +834,29 @@ export function candidates(ctx: Context, state: State, affordableOnly = true): C
         loreDust: ASCENSION_COST,
       },
     );
+  }
+
+  // Coups au boss : chaque coup coûte de la poudre et ne rapporte que des points de succès (se
+  // battre, participer à sa chute, dégâts cumulés). Une chaîne est proposée à chaque succès de plus
+  // qu'elle fait gagner : au plus une semaine de coups, un par jour.
+  if (allow.boss && ctx.catalog.boss && state.bossAttacksLeft > 0) {
+    const chain: Action[] = [];
+    let current = state;
+    let best = 0;
+    for (let n = 1; n <= state.bossAttacksLeft; n++) {
+      const applied = applyAction(ctx, current, { kind: 'boss' });
+      if (!applied) break;
+      current = applied.state;
+      chain.push({ kind: 'boss' });
+      const spent = n * BOSS_ATTACK_COST;
+      const points =
+        current.achievementPoints -
+        state.achievementPoints +
+        (current.balances.loreDust - (state.balances.loreDust - spent)) * w.loreDust;
+      if (points <= best) continue;
+      best = points;
+      push(chain.slice(), points - spent * w.loreDust, { loreDust: spent });
+    }
   }
 
   const evolution = ctx.player.evolution;

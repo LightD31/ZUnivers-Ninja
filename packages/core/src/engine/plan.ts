@@ -219,6 +219,7 @@ const TITLE: Record<ActionKind, string> = {
   constellation: 'Constellation',
   invoke: 'Invoquer',
   ascension: 'Ascension',
+  boss: 'Boss',
   evolution: 'Évolution',
 };
 

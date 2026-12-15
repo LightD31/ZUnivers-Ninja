@@ -107,6 +107,29 @@ export const TowerSchema = z.looseObject({
     .default([]),
 });
 export const TowersSchema = z.array(TowerSchema);
+
+/** `/public/boss/spawns` : les apparitions de boss, une par mois, la dernière en cours ou finie. */
+export const BossSpawnsSchema = z.array(
+  z.looseObject({
+    id: z.string(),
+    beginDate: z.string(),
+    endDate: z.string(),
+    isActive: z.boolean().default(false),
+    isDead: z.boolean().default(false),
+    multiplier: num.default(1),
+    boss: z.looseObject({ name: z.string() }),
+  }),
+);
+export type ApiBossSpawns = z.infer<typeof BossSpawnsSchema>;
+
+/** `/public/boss/{pseudo}` : coups du joueur, par apparition de boss. */
+export const UserBossSchema = z.looseObject({
+  criticalChance: num.default(0.01),
+  spawns: z
+    .array(z.looseObject({ hits: num.default(0), spawn: z.looseObject({ id: z.string() }) }))
+    .default([]),
+});
+export type ApiUserBoss = z.infer<typeof UserBossSchema>;
 export type ApiTower = z.infer<typeof TowerSchema>;
 
 export const TowerSeasonSchema = z.looseObject({

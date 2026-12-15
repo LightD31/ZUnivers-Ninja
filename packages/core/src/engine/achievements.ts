@@ -12,10 +12,21 @@ import {
 /**
  * Actions comptées par les succès à compteur (« Recycler 100 cartes »…). `challenge` compte les
  * défis terminés, `weekChallenges` les semaines dont tous les défis sont terminés, `hotWeek` les
- * invocations d'une semaine chaude, `reputation` la réputation gagnée en ascension.
+ * invocations d'une semaine chaude, `reputation` la réputation gagnée en ascension, `bossFight` les
+ * coups portés à un boss, `bossDamage` les dégâts infligés, `bossFall` la participation à la chute
+ * du boss en cours.
  */
 export type AchievementCounter =
-  'recycle' | 'fusion' | 'ascension' | 'challenge' | 'weekChallenges' | 'hotWeek' | 'reputation';
+  | 'recycle'
+  | 'fusion'
+  | 'ascension'
+  | 'challenge'
+  | 'weekChallenges'
+  | 'hotWeek'
+  | 'reputation'
+  | 'bossFight'
+  | 'bossDamage'
+  | 'bossFall';
 
 export interface GoalCard {
   itemId: string;
@@ -81,6 +92,9 @@ const RE_FUSION_COUNT = /^faire (une|[\d ]+) fusions? de cartes/;
 const RE_CHALLENGES = /^completer (un|[\d ]+) defis?$/;
 const RE_WEEK_CHALLENGES = /^completer tous les defis d'une semaine$/;
 const RE_HOT_WEEK = /^invoquer des cartes pendant une semaine chaude$/;
+const RE_BOSS_FIGHT = /^se battre contre un boss$/;
+const RE_BOSS_DAMAGE = /^infliger ([\d ]+) de degats cumules aux boss$/;
+const RE_BOSS_FALL = /^avoir participe a la chute de (.+)$/;
 const RE_REPUTATION = /^atteindre le niveau (\S+) de la reputation (.+)$/;
 /**
  * Réputation à atteindre pour chaque niveau : le début du niveau, d'après les paliers de réputation
@@ -154,6 +168,13 @@ function goalCounter(catalog: Catalog, description: string): AchievementCounter 
   if (RE_CHALLENGES.test(description)) return 'challenge';
   if (RE_WEEK_CHALLENGES.test(description)) return 'weekChallenges';
   if (RE_HOT_WEEK.test(description)) return 'hotWeek';
+  // Les succès de boss ne se font avancer que pendant son apparition ; la chute, celle du boss en cours.
+  const boss = catalog.boss;
+  if (boss) {
+    if (RE_BOSS_FIGHT.test(description)) return 'bossFight';
+    if (RE_BOSS_DAMAGE.test(description)) return 'bossDamage';
+    if (RE_BOSS_FALL.exec(description)?.[1] === normalize(boss.name)) return 'bossFall';
+  }
   // « Participer à l'Ascension du ZEvent 2026 » : une ascension de la saison en cours suffit.
   const season = catalog.season;
   if (season && description === normalize(`participer a l'${season.towerName}`)) return 'ascension';
@@ -212,7 +233,8 @@ function resolveAchievement(
   if (counter) {
     const target = (RE_RECYCLE.exec(description) ??
       RE_FUSION_COUNT.exec(description) ??
-      RE_CHALLENGES.exec(description))?.[1];
+      RE_CHALLENGES.exec(description) ??
+      RE_BOSS_DAMAGE.exec(description))?.[1];
     const max = target ? count(target) : 1;
     if (!Number.isFinite(max) || max <= 0) return null;
     // Sans barre de progression dans l'API, on part de zéro : au pire, le succès arrive plus tard.

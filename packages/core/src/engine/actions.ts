@@ -1,5 +1,6 @@
 import {
   ASCENSION_COST,
+  BOSS_ATTACK_COST,
   CONSTELLATION_UPGRADE_DUST,
   FEATURE,
   SUBSCRIPTION_LOOT_BONUS,
@@ -15,6 +16,7 @@ import {
   settleExpectedNew,
   type BoosterOption,
 } from '../rules/random';
+import { bossDamagePerHit } from '../rules/boss';
 import { reserveBeforeConstellation, reserveFor, reserveTotal } from '../rules/reserve';
 import type { Balances, Item, Shiny } from '../model/types';
 import {
@@ -56,6 +58,7 @@ export type Action =
   | { kind: 'constellation'; itemId: string; shiny: Shiny }
   | { kind: 'invoke'; booster: string }
   | { kind: 'ascension' }
+  | { kind: 'boss' }
   | { kind: 'evolution'; fromItemId: string | null; toItemId: string };
 
 export type ActionKind = Action['kind'];
@@ -324,6 +327,21 @@ function applyInner(ctx: Context, s0: State, action: Action): Result {
       progressAchievements(ctx, s, 'ascension', 1);
       gainReputation(ctx, s, reputation);
       return { state: s, touched: [], ev, note: ascensionNote(s0, successRate) };
+    }
+
+    case 'boss': {
+      const boss = ctx.catalog.boss;
+      if (!allow.boss || !boss || !ctx.features.has(FEATURE.boss)) return null;
+      if (s0.bossAttacksLeft <= 0 || s0.balances.loreDust < BOSS_ATTACK_COST) return null;
+      const damage = bossDamagePerHit(boss, ctx.player.boss?.criticalChance ?? 0);
+      const s = fork(s0);
+      s.balances.loreDust -= BOSS_ATTACK_COST;
+      s.bossAttacksLeft -= 1;
+      s.bossDamage += damage;
+      progressAchievements(ctx, s, 'bossFight', 1);
+      progressAchievements(ctx, s, 'bossFall', 1);
+      progressAchievements(ctx, s, 'bossDamage', damage);
+      return { state: s, touched: [], note: `${boss.name}, à porter entre 21 h et minuit` };
     }
 
     case 'evolution': {

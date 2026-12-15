@@ -9,6 +9,7 @@ import {
   Recycle,
   Sparkles,
   Star,
+  Swords,
   TrendingUp,
   type LucideIcon,
 } from 'lucide-react';
@@ -23,6 +24,7 @@ export const KIND_ICON: Record<ActionKind, LucideIcon> = {
   constellation: Star,
   invoke: Dices,
   ascension: Mountain,
+  boss: Swords,
   evolution: TrendingUp,
 };
 
@@ -36,6 +38,7 @@ export const KIND_TINT: Record<ActionKind, string> = {
   constellation: 'text-violet-400 bg-violet-400/12',
   invoke: 'text-pink-400 bg-pink-400/12',
   ascension: 'text-teal-300 bg-teal-300/12',
+  boss: 'text-red-400 bg-red-400/12',
   evolution: 'text-lime-400 bg-lime-400/12',
 };
 

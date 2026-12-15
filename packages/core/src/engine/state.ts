@@ -1,4 +1,5 @@
 import { CONSTELLATION_POINTS_FACTOR, PITY_CARDS } from '../rules/constants';
+import { bossAttacksLeft } from '../rules/boss';
 import { ascensionCredits, gameClock } from '../rules/time';
 import {
   CURRENCIES,
@@ -35,6 +36,10 @@ export interface State {
   weeklyDone: boolean;
   dailiesSinceWeekly: number;
   ascensionsLeft: number;
+  /** Coups encore possibles contre le boss en cours. */
+  bossAttacksLeft: number;
+  /** Dégâts infligés aux boss en espérance depuis le début du plan. */
+  bossDamage: number;
   /** Réputation gagnée en espérance dans le Vortex en cours, depuis le début du plan. */
   reputation: number;
   /**
@@ -152,6 +157,8 @@ export function initialState(ctx: Context): State {
     weeklyDone: (todayLoot?.weekly ?? 0) > 0,
     dailiesSinceWeekly,
     ascensionsLeft: Math.max(0, credits - tower.logCount),
+    bossAttacksLeft: bossAttacksLeft(catalog.boss, player, now),
+    bossDamage: 0,
     reputation: 0,
     tower: towerDist,
     evolutionIndex,

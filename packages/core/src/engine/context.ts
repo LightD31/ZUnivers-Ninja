@@ -74,6 +74,7 @@ export interface PlannerOptions {
     constellation: boolean;
     invoke: boolean;
     ascension: boolean;
+    boss: boolean;
     evolution: boolean;
   };
 }
@@ -104,6 +105,7 @@ export const DEFAULT_OPTIONS: PlannerOptions = {
     constellation: true,
     invoke: true,
     ascension: true,
+    boss: true,
     evolution: true,
   },
 };
